@@ -20,6 +20,9 @@ import app.calorielog.sheets.LogRepository
 import app.calorielog.sheets.SheetLogger
 import app.calorielog.sheets.SheetsApi
 import app.calorielog.sheets.SheetsHttpApi
+import app.calorielog.update.GitHubReleases
+import app.calorielog.update.Updater
+import java.io.File
 import java.time.Clock
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -59,4 +62,11 @@ class AppContainer(context: Context) {
     }
 
     val agentSession = AgentSession(gemini, RequestBuilder(fileSource), webLookup, newId, clock)
+
+    val updater = Updater(
+        GitHubReleases(http),
+        appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName.orEmpty(),
+        File(appContext.cacheDir, "updates"),
+        appScope,
+    )
 }

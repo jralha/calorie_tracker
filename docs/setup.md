@@ -26,31 +26,56 @@ The app adds rows to your sheet as you, so Google needs to know the app. This ta
    - Because the app is not verified by Google, the first sign-in shows a screen saying "Google hasn't verified this app". Choose "Advanced", then continue. That is expected for an app only you use.
 5. **Create the client.** Under "Clients", choose **Create client** and the type **Android**.
    - Package name: `app.calorielog`
-   - SHA-1 certificate fingerprint: run this in a terminal on this PC and copy the `SHA1` line.
+   - SHA-1 certificate fingerprint of the release key:
 
      ```
-     "%JAVA_HOME%\bin\keytool" -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
+     AE:9E:23:DE:FE:A8:39:8B:3B:CB:AF:98:5B:C3:32:64:CD:05:66:37
      ```
-
-The app is signed with this PC's debug key. If you ever build it on another PC, add that PC's SHA-1 as a second Android client.
 
 ## 3. Install the app on your phone
 
-1. On the phone, turn on Developer options and **USB debugging**. On most phones you tap "Build number" seven times under "About phone", then find the switch under "Developer options".
-2. Connect the phone by USB and accept the prompt on the phone.
-3. In a Command Prompt in this folder, build and install:
+1. On the phone, open the [latest release](https://github.com/jralha/calorie_tracker/releases/latest) and download the `.apk` file.
+2. Open the downloaded file. Android asks you to allow installs from your browser; allow it, then confirm the install.
 
-   ```
-   set ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk
-   gradlew.bat :app:assembleRelease
-   "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\release\app-release.apk
-   ```
+If you installed an earlier copy from this PC over USB, uninstall it first. It was signed with a different key, so Android refuses to replace it. Uninstalling removes its conversations, references and settings.
 
-The first line tells the build where the Android SDK is. Without it, a fresh copy of this folder fails with "SDK location not found".
+### Updating
 
-The build needs `JAVA_HOME` to point at JDK 17 or newer. On this PC it already points at JDK 21.
+Open **Settings** in the app, go to "App version" and choose **Update to latest version**. The app downloads the newest release and opens Android's installer. The first time, Android asks you to allow installs from Calorie Log. Your conversations, references and settings are kept.
 
-Installing again later with the same commands updates the app and keeps your conversations, references and settings.
+### Publishing a new version
+
+Push a tag with a higher version number than the last one:
+
+```
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+GitHub runs the tests, builds the app, signs it and publishes the release. It takes a few minutes. Progress is under the repository's "Actions" tab.
+
+### The release key
+
+Releases are signed with a key kept in two places:
+
+- on this PC, at `%USERPROFILE%\.android\calorielog-release.p12`, with its password in `%USERPROFILE%\.gradle\gradle.properties`
+- in the repository's encrypted Actions secrets, which cannot be read back
+
+Back up both files from this PC somewhere safe. If the key is lost, new versions can no longer update the installed app: you would need a new key, a new Android client in step 2, and a reinstall.
+
+### Building on this PC
+
+Only needed to try a change before publishing it. In a Command Prompt in this folder:
+
+```
+set ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk
+gradlew.bat :app:assembleRelease
+"%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\release\app-release.apk
+```
+
+The first line tells the build where the Android SDK is. The build needs `JAVA_HOME` to point at JDK 17 or newer; on this PC it already points at JDK 21. On a PC without the release key, the build is signed with that PC's debug key and cannot replace a published release.
+
+A local build calls itself version 0.1.0 unless you add `-PappVersion=1.2.3`.
 
 ## 4. Fill in Settings
 

@@ -169,6 +169,19 @@
     <string name="sheet_checking">Checking the sheet…</string>
     <string name="sheet_bad_link">That does not look like a Google Sheets link.</string>
 
+    <!-- Settings: updates -->
+    <string name="update_title">App version</string>
+    <string name="update_installed">Installed: %1$s</string>
+    <string name="update_button">Update to latest version</string>
+    <string name="update_checking">Looking for a new version…</string>
+    <string name="update_up_to_date">You have the latest version.</string>
+    <string name="update_downloading">Downloading version %1$s… %2$d%%</string>
+    <string name="update_ready">Version %1$s is ready to install.</string>
+    <string name="update_install">Install</string>
+    <string name="update_no_release">No release has been published yet.</string>
+    <string name="update_server_error">GitHub could not provide the update. Try again later.</string>
+    <string name="update_bad_download">The download could not be saved completely. Check the free space and try again.</string>
+
     <!-- Settings: language -->
     <string name="settings_language_title">Language</string>
     <string name="language_system">Follow the phone</string>

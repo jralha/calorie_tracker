@@ -50,6 +50,7 @@ fun SettingsScreen(
     onSaveSheetLink: (String) -> Unit,
     onChooseLanguage: (AppLanguage) -> Unit,
     onBack: () -> Unit,
+    updateSection: @Composable () -> Unit,
 ) {
     var key by rememberSaveable { mutableStateOf("") }
     var link by rememberSaveable { mutableStateOf("") }
@@ -136,6 +137,9 @@ fun SettingsScreen(
             Choice(stringResource(R.string.language_portuguese), state.language == AppLanguage.PORTUGUESE_BR) {
                 onChooseLanguage(AppLanguage.PORTUGUESE_BR)
             }
+
+            HorizontalDivider()
+            updateSection()
         }
     }
 }

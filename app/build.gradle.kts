@@ -4,6 +4,19 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// A release build is given its version from the tag: -PappVersion=1.2.3
+val appVersion = providers.gradleProperty("appVersion").getOrElse("0.1.0")
+val (major, minor, patch) = requireNotNull(Regex("""(\d{1,3})\.(\d{1,2})\.(\d{1,2})""").matchEntire(appVersion)) {
+    "appVersion must look like 1.2.3, with minor and patch below 100, but was $appVersion"
+}.destructured
+
+// The release key lives outside the repository. Without it, release builds are signed with this
+// machine's debug key, and a phone holding a published release will refuse to install them.
+fun signingValue(property: String, variable: String): String? =
+    providers.gradleProperty(property).orElse(providers.environmentVariable(variable)).orNull?.takeIf { it.isNotBlank() }
+
+val releaseKeystore = signingValue("calorielog.keystore", "CALORIELOG_KEYSTORE")
+
 android {
     namespace = "app.calorielog"
     compileSdk {
@@ -14,14 +27,25 @@ android {
         applicationId = "app.calorielog"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
+        versionName = appVersion
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = signingValue("calorielog.keystorePassword", "CALORIELOG_KEYSTORE_PASSWORD")
+                keyAlias = "calorielog"
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 

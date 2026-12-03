@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavOptionsBuilder
@@ -28,6 +29,8 @@ import app.calorielog.settings.AppLanguageSwitcher
 import app.calorielog.sheets.AuthStep
 import app.calorielog.ui.settings.SettingsScreen
 import app.calorielog.ui.settings.SettingsViewModel
+import app.calorielog.ui.settings.UpdateSection
+import app.calorielog.update.openInstaller
 import app.calorielog.ui.start.StartScreen
 import app.calorielog.ui.start.StartViewModel
 import kotlinx.coroutines.launch
@@ -181,6 +184,8 @@ fun AppNavHost(container: AppContainer) {
             )
             val state by viewModel.state.collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
+            val update by container.updater.state.collectAsStateWithLifecycle()
+            val context = LocalContext.current
             // Google's consent screen comes back through this launcher.
             val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
                 if (container.googleAuth.finish(result.data)) viewModel.onGoogleAuthorized(true) else viewModel.onGoogleSignInFailed()
@@ -210,6 +215,18 @@ fun AppNavHost(container: AppContainer) {
                 onSaveSheetLink = viewModel::saveSheetLink,
                 onChooseLanguage = viewModel::chooseLanguage,
                 onBack = { navController.popBackStack() },
+                updateSection = {
+                    UpdateSection(
+                        installedVersion = container.updater.installedVersion,
+                        state = update,
+                        onUpdate = container.updater::update,
+                        onRequestInstall = container.updater::requestInstall,
+                        onInstall = { file ->
+                            container.updater.installRequestHandled()
+                            openInstaller(context, file)
+                        },
+                    )
+                },
             )
         }
     }
