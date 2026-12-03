@@ -20,6 +20,7 @@ import app.calorielog.sheets.LogRepository
 import app.calorielog.sheets.SheetLogger
 import app.calorielog.sheets.SheetsApi
 import app.calorielog.sheets.SheetsHttpApi
+import app.calorielog.ui.analytics.AnalyticsChoices
 import app.calorielog.update.GitHubReleases
 import app.calorielog.update.Updater
 import java.io.File
@@ -62,6 +63,9 @@ class AppContainer(context: Context) {
     }
 
     val agentSession = AgentSession(gemini, RequestBuilder(fileSource), webLookup, newId, clock)
+
+    /** What the Analytics tab is showing, kept while the app is open. */
+    val analyticsChoices = AnalyticsChoices()
 
     val updater = Updater(
         GitHubReleases(http),
