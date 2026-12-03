@@ -16,7 +16,11 @@ enum class LogFailure {
 
 sealed interface LogResult {
     data class Logged(val snapshot: SheetSnapshot) : LogResult
-    data class Failed(val reason: LogFailure) : LogResult
+    /**
+     * [mayHaveLanded] is true when a write was attempted and the sheet could not be read back,
+     * so the rows may or may not be there. Only a retry can settle it.
+     */
+    data class Failed(val reason: LogFailure, val mayHaveLanded: Boolean = false) : LogResult
 }
 
 fun SheetError.toLogFailure(): LogFailure = when (this) {
@@ -45,17 +49,16 @@ class SheetLogger(private val api: SheetsApi) {
         val before = try {
             api.read(spreadsheetId)
         } catch (e: SheetError) {
-            return LogResult.Failed(e.toLogFailure())
+            // With a baseline, an earlier attempt may have written; without a read nobody can tell.
+            return LogResult.Failed(e.toLogFailure(), mayHaveLanded = baseline != null)
         }
+        // A retry first looks for its own rows, whatever else has changed in the sheet since.
+        if (baseline != null && before.log.hasRowsAt(baseline + 1, rows)) return LogResult.Logged(before)
+
         val logSheetId = before.logSheetId ?: return LogResult.Failed(LogFailure.NO_LOG_TAB)
         if (!before.log.headerOk) return LogResult.Failed(LogFailure.UNEXPECTED_HEADERS)
 
-        val start = if (baseline == null) {
-            before.log.lastDataRowIndex.also { onBaseline(it) }
-        } else {
-            if (before.log.hasRowsAt(baseline + 1, rows)) return LogResult.Logged(before)
-            baseline
-        }
+        val start = baseline ?: before.log.lastDataRowIndex.also { onBaseline(it) }
 
         // A thrown error does not prove the rows are missing, so the sheet is always read back.
         val appendError = try {
@@ -68,7 +71,7 @@ class SheetLogger(private val api: SheetsApi) {
         val after = try {
             api.read(spreadsheetId)
         } catch (e: SheetError) {
-            return LogResult.Failed(e.toLogFailure())
+            return LogResult.Failed(e.toLogFailure(), mayHaveLanded = true)
         }
         val landedAfterBaseline = after.log.hasRowsAt(start + 1, rows) ||
             (after.log.lastDataRowIndex - rows.size >= start && after.log.endsWith(rows))

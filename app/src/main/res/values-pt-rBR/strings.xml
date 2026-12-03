@@ -38,4 +38,54 @@
     <string name="failure_write_failed">Não foi possível adicionar a linha à planilha.</string>
     <string name="failure_not_verified">O app não conseguiu confirmar que a linha chegou à planilha.</string>
     <string name="failure_sheet_error">O Google Planilhas retornou um erro. Tente de novo.</string>
+
+    <!-- Shared actions -->
+    <string name="action_back">Voltar</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_try_again">Tentar de novo</string>
+    <string name="action_remove">Remover</string>
+    <string name="references">Referências</string>
+
+    <!-- Conversation -->
+    <string name="chat_temporary">Chat temporário</string>
+    <string name="chat_keep">Manter</string>
+    <string name="chat_keep_title">Manter esta conversa</string>
+    <string name="chat_keep_name">Nome</string>
+    <string name="chat_input_hint">Descreva a comida…</string>
+    <string name="chat_camera">Câmera</string>
+    <string name="chat_gallery">Galeria</string>
+    <string name="chat_send">Enviar</string>
+    <string name="chat_photos_attached">Fotos anexadas: %1$d</string>
+    <string name="chat_thinking">Pensando…</string>
+    <string name="chat_not_sent">Não enviada.</string>
+    <string name="chat_not_found">Esta conversa não existe mais.</string>
+    <string name="chat_photo">Foto</string>
+    <string name="chat_sources">Fontes</string>
+
+    <!-- Proposal card -->
+    <string name="card_title">Proposta</string>
+    <string name="card_log_it">Registrar</string>
+    <string name="card_edit">Editar</string>
+    <string name="card_done">Concluir</string>
+    <string name="card_logging">Adicionando à planilha…</string>
+    <string name="card_logged">Adicionado à planilha</string>
+    <string name="card_superseded">Substituída por uma proposta mais nova</string>
+    <string name="card_unresolved">O app não conseguiu verificar se isto chegou à planilha. Tente de novo para descobrir. Não será adicionado duas vezes.</string>
+    <string name="card_kcal">%1$s kcal</string>
+    <string name="card_protein">%1$s g de proteína</string>
+    <string name="field_date">Data (AAAA-MM-DD)</string>
+    <string name="field_description">Descrição</string>
+    <string name="field_kcal">Kcal</string>
+    <string name="field_protein">Proteína (g)</string>
+
+    <!-- Agent problems -->
+    <string name="send_bad_key">O Gemini não aceitou a chave. Confira em Configurações.</string>
+    <string name="send_no_access">Esta chave não pode usar o modelo escolhido. Escolha outro modelo em Configurações.</string>
+    <string name="send_model_unavailable">O modelo escolhido não está mais disponível. Escolha outro modelo em Configurações.</string>
+    <string name="send_quota">A cota gratuita deste modelo acabou por enquanto. Espere um pouco ou escolha outro modelo em Configurações.</string>
+    <string name="send_blocked">O Gemini se recusou a responder isso.</string>
+    <string name="send_server">O Gemini está com problemas. Tente de novo.</string>
+    <string name="send_too_large">As fotos e os arquivos de referência são grandes demais para enviar juntos. Remova alguns e tente de novo.</string>
+    <string name="send_other">Algo deu errado. Tente de novo.</string>
 </resources>

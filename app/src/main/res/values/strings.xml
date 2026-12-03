@@ -38,4 +38,54 @@
     <string name="failure_write_failed">The row could not be added to the sheet.</string>
     <string name="failure_not_verified">The app could not confirm that the row reached the sheet.</string>
     <string name="failure_sheet_error">Google Sheets returned an error. Try again.</string>
+
+    <!-- Shared actions -->
+    <string name="action_back">Back</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_remove">Remove</string>
+    <string name="references">References</string>
+
+    <!-- Conversation -->
+    <string name="chat_temporary">Temporary chat</string>
+    <string name="chat_keep">Keep</string>
+    <string name="chat_keep_title">Keep this conversation</string>
+    <string name="chat_keep_name">Name</string>
+    <string name="chat_input_hint">Describe the food…</string>
+    <string name="chat_camera">Camera</string>
+    <string name="chat_gallery">Gallery</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_photos_attached">Photos attached: %1$d</string>
+    <string name="chat_thinking">Working on it…</string>
+    <string name="chat_not_sent">Not sent.</string>
+    <string name="chat_not_found">This conversation no longer exists.</string>
+    <string name="chat_photo">Photo</string>
+    <string name="chat_sources">Sources</string>
+
+    <!-- Proposal card -->
+    <string name="card_title">Proposal</string>
+    <string name="card_log_it">Log it</string>
+    <string name="card_edit">Edit</string>
+    <string name="card_done">Done</string>
+    <string name="card_logging">Adding to the sheet…</string>
+    <string name="card_logged">Added to the sheet</string>
+    <string name="card_superseded">Replaced by a newer proposal</string>
+    <string name="card_unresolved">The app could not check whether this reached the sheet. Try again to find out. It will not be added twice.</string>
+    <string name="card_kcal">%1$s kcal</string>
+    <string name="card_protein">%1$s g protein</string>
+    <string name="field_date">Date (YYYY-MM-DD)</string>
+    <string name="field_description">Description</string>
+    <string name="field_kcal">Kcal</string>
+    <string name="field_protein">Protein (g)</string>
+
+    <!-- Agent problems -->
+    <string name="send_bad_key">Gemini did not accept the key. Check it in Settings.</string>
+    <string name="send_no_access">This key cannot use the chosen model. Pick another model in Settings.</string>
+    <string name="send_model_unavailable">The chosen model is no longer available. Pick another model in Settings.</string>
+    <string name="send_quota">The free allowance for this model is used up for now. Wait a while, or pick another model in Settings.</string>
+    <string name="send_blocked">Gemini declined to answer that.</string>
+    <string name="send_server">Gemini is having trouble. Try again.</string>
+    <string name="send_too_large">The photos and reference files are too large to send together. Remove some and try again.</string>
+    <string name="send_other">Something went wrong. Try again.</string>
 </resources>

@@ -14,6 +14,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.calorielog.AppContainer
+import app.calorielog.chat.ConversationStore
+import app.calorielog.ui.chat.ChatScreen
+import app.calorielog.ui.chat.ChatViewModel
 import app.calorielog.ui.start.StartScreen
 import app.calorielog.ui.start.StartViewModel
 
@@ -59,7 +62,42 @@ fun AppNavHost(container: AppContainer) {
                 onSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
-        composable(Routes.CHAT) { NotBuiltYet() }
+        composable(Routes.CHAT) { entry ->
+            val id = entry.arguments?.getString("id") ?: ConversationStore.TEMPORARY_ID
+            val viewModel: ChatViewModel = viewModel(
+                key = "chat-$id",
+                factory = viewModelFactory {
+                    initializer {
+                        ChatViewModel(
+                            id, container.agentSession, container.sheetLogger, container.logRepository, container.conversations,
+                            container.references, container.settings, container.keyVault, container.clock,
+                        )
+                    }
+                },
+            )
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            LifecycleResumeEffect(Unit) {
+                viewModel.onShown()
+                onPauseOrDispose { }
+            }
+            ChatScreen(
+                state = state,
+                loadImage = { name -> runCatching { container.conversations.imageBytes(state.conversationId, name) }.getOrNull() },
+                onSend = viewModel::send,
+                onRetrySend = viewModel::retrySend,
+                onEditRow = viewModel::editRow,
+                onRemoveRow = viewModel::removeRow,
+                onLogIt = viewModel::logIt,
+                onKeep = { name ->
+                    viewModel.keep(name)?.let { keptId ->
+                        navController.navigate(Routes.chat(keptId)) { popUpTo(Routes.START) }
+                    }
+                },
+                onBack = { navController.popBackStack(Routes.START, inclusive = false) },
+                onReferences = { navController.navigate(Routes.references(state.conversationId)) },
+                onSettings = { navController.navigate(Routes.SETTINGS) },
+            )
+        }
         composable(Routes.RECURRING) { NotBuiltYet() }
         composable(Routes.REFERENCES) { NotBuiltYet() }
         composable(Routes.SETTINGS) { NotBuiltYet() }

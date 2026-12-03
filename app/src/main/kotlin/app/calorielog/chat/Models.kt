@@ -58,7 +58,12 @@ data class ToolResultEntry(
     val results: List<ToolResultItem>,
 ) : Entry
 
-/** A proposal card. Shown to the owner, never sent to the API. */
+/**
+ * A proposal card. Shown to the owner, never sent to the API.
+ *
+ * [unresolved] marks a failed card whose write may have reached the sheet. Such a card can only
+ * be retried, never edited, so the same meal cannot end up in the sheet twice.
+ */
 @Serializable
 @SerialName("proposal")
 data class ProposalEntry(
@@ -68,6 +73,7 @@ data class ProposalEntry(
     val state: ProposalState,
     val failure: LogFailure? = null,
     val baseline: Int? = null,
+    val unresolved: Boolean = false,
 ) : Entry
 
 @Serializable

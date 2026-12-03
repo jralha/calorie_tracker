@@ -159,7 +159,7 @@ class SheetLoggerTest {
         val sheet = FakeSheetsApi.withRows(a)
         sheet.scriptedReadFailures += listOf(null, SheetError.NoNetwork)
 
-        assertEquals(LogResult.Failed(LogFailure.NO_NETWORK), first(sheet, listOf(plate)))
+        assertEquals(LogResult.Failed(LogFailure.NO_NETWORK, mayHaveLanded = true), first(sheet, listOf(plate)))
         val result = retry(sheet, listOf(plate), baseline = baselines.single())
 
         assertTrue(result is LogResult.Logged)
@@ -182,6 +182,41 @@ class SheetLoggerTest {
             assertEquals(LogResult.Failed(failure), first(sheet, listOf(plate)))
             assertEquals(0, sheet.appendCalls)
         }
+    }
+
+    @Test
+    fun onlyAFailedReadBackLeavesTheOutcomeOpen() = runTest {
+        val refused = FakeSheetsApi.withRows(a)
+        refused.failAppendBeforeWriting = SheetError.NoNetwork
+        assertEquals(false, (first(refused, listOf(plate)) as LogResult.Failed).mayHaveLanded)
+
+        val dropped = FakeSheetsApi.withRows(a)
+        dropped.dropAppends = true
+        assertEquals(false, (first(dropped, listOf(plate)) as LogResult.Failed).mayHaveLanded)
+
+        val unreachable = FakeSheetsApi.withRows(a)
+        unreachable.failRead = SheetError.NoNetwork
+        assertEquals(false, (first(unreachable, listOf(plate)) as LogResult.Failed).mayHaveLanded)
+    }
+
+    @Test
+    fun aRetryThatCannotReadLeavesTheOutcomeOpen() = runTest {
+        val sheet = FakeSheetsApi.withRows(a)
+        sheet.failRead = SheetError.NoNetwork
+
+        assertEquals(LogResult.Failed(LogFailure.NO_NETWORK, mayHaveLanded = true), retry(sheet, listOf(plate), baseline = 2))
+    }
+
+    @Test
+    fun aRetryFindsItsRowsEvenIfTheHeadersWereChangedSince() = runTest {
+        val sheet = FakeSheetsApi(
+            listOf(listOf(Cell.Text("Date"), Cell.Text("Food"), Cell.Text("Kcal"), Cell.Text("Protein (g)")), cells(a), cells(plate)),
+        )
+
+        val result = retry(sheet, listOf(plate), baseline = 2)
+
+        assertTrue(result is LogResult.Logged)
+        assertEquals(0, sheet.appendCalls)
     }
 
     @Test
