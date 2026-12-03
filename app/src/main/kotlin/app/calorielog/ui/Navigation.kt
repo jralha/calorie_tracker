@@ -17,6 +17,10 @@ import app.calorielog.AppContainer
 import app.calorielog.chat.ConversationStore
 import app.calorielog.ui.chat.ChatScreen
 import app.calorielog.ui.chat.ChatViewModel
+import app.calorielog.ui.recurring.RecurringScreen
+import app.calorielog.ui.recurring.RecurringViewModel
+import app.calorielog.ui.references.ReferencesScreen
+import app.calorielog.ui.references.ReferencesViewModel
 import app.calorielog.ui.start.StartScreen
 import app.calorielog.ui.start.StartViewModel
 
@@ -98,8 +102,48 @@ fun AppNavHost(container: AppContainer) {
                 onSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
-        composable(Routes.RECURRING) { NotBuiltYet() }
-        composable(Routes.REFERENCES) { NotBuiltYet() }
+        composable(Routes.RECURRING) {
+            val viewModel: RecurringViewModel = viewModel(
+                factory = viewModelFactory { initializer { RecurringViewModel(container.conversations, container.clock) } },
+            )
+            val items by viewModel.items.collectAsStateWithLifecycle()
+            LifecycleResumeEffect(Unit) {
+                viewModel.refresh()
+                onPauseOrDispose { }
+            }
+            RecurringScreen(
+                items = items,
+                onOpen = { id -> navController.navigate(Routes.chat(id)) },
+                onCreate = { name -> viewModel.create(name)?.let { id -> navController.navigate(Routes.chat(id)) } },
+                onRename = { id, name -> viewModel.rename(id, name) },
+                onDelete = viewModel::delete,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.REFERENCES) { entry ->
+            val conversationId = entry.arguments?.getString("conversationId")?.takeIf { it != Routes.GENERAL }
+            val viewModel: ReferencesViewModel = viewModel(
+                key = "references-${conversationId ?: Routes.GENERAL}",
+                factory = viewModelFactory {
+                    initializer { ReferencesViewModel(conversationId, container.references, container.conversations, container.clock) }
+                },
+            )
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            ReferencesScreen(
+                state = state,
+                conversationScope = viewModel.conversationScope,
+                onAddText = viewModel::addText,
+                onAddImages = viewModel::addImages,
+                onAddPdf = viewModel::addPdf,
+                onRename = viewModel::rename,
+                onReplaceText = viewModel::replaceText,
+                onReplaceImages = viewModel::replaceImages,
+                onReplacePdf = viewModel::replacePdf,
+                onRemove = viewModel::remove,
+                onDismissProblem = viewModel::dismissProblem,
+                onBack = { navController.popBackStack() },
+            )
+        }
         composable(Routes.SETTINGS) { NotBuiltYet() }
     }
 }

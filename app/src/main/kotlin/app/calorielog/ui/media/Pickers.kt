@@ -25,12 +25,12 @@ const val MAX_PHOTOS_PER_PICK = 4
 
 /** Camera and gallery pickers. Every photo comes back as a downscaled JPEG. */
 @Composable
-fun rememberPhotoPickers(onPhotos: (List<ByteArray>) -> Unit): PhotoPickers {
+fun rememberPhotoPickers(maxPhotos: Int = MAX_PHOTOS_PER_PICK, onPhotos: (List<ByteArray>) -> Unit): PhotoPickers {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
 
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PHOTOS_PER_PICK)) { uris ->
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxPhotos)) { uris ->
         if (uris.isNotEmpty()) scope.launch { onPhotos(prepare(context, uris)) }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->

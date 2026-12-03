@@ -88,4 +88,43 @@
     <string name="send_server">O Gemini está com problemas. Tente de novo.</string>
     <string name="send_too_large">As fotos e os arquivos de referência são grandes demais para enviar juntos. Remova alguns e tente de novo.</string>
     <string name="send_other">Algo deu errado. Tente de novo.</string>
+
+    <!-- More shared actions -->
+    <string name="action_rename">Renomear</string>
+    <string name="action_delete">Excluir</string>
+    <string name="action_replace">Substituir</string>
+    <string name="action_ok">OK</string>
+
+    <!-- Recurring -->
+    <string name="recurring_new">Nova</string>
+    <string name="recurring_new_title">Nova conversa</string>
+    <string name="recurring_rename_title">Renomear conversa</string>
+    <string name="recurring_empty">Nenhuma conversa salva ainda. Adicione uma para um lugar aonde você vai sempre.</string>
+    <string name="recurring_logged">Registrado: %1$s</string>
+    <string name="recurring_has_references">referências anexadas</string>
+    <string name="recurring_delete_title">Excluir esta conversa?</string>
+    <string name="recurring_delete_text">As mensagens, fotos e referências são removidas deste aparelho. Nada muda na planilha.</string>
+
+    <!-- References -->
+    <string name="refs_general">Gerais</string>
+    <string name="refs_general_hint">Usadas em todas as conversas</string>
+    <string name="refs_conversation">Esta conversa</string>
+    <string name="refs_conversation_hint">Usadas apenas em %1$s</string>
+    <string name="refs_temporary_hint">Estas somem quando o chat temporário some</string>
+    <string name="refs_add_text">Adicionar texto</string>
+    <string name="refs_add_camera">Tirar foto</string>
+    <string name="refs_add_gallery">Adicionar fotos</string>
+    <string name="refs_add_pdf">Adicionar PDF</string>
+    <string name="refs_kind_text">Texto</string>
+    <string name="refs_kind_photos">Fotos: %1$d</string>
+    <string name="refs_kind_pdf">PDF</string>
+    <string name="refs_empty">Nada aqui ainda.</string>
+    <string name="refs_name_title">Dê um nome a esta referência</string>
+    <string name="refs_text_title">Referência em texto</string>
+    <string name="refs_rename_title">Renomear referência</string>
+    <string name="refs_remove_title">Remover esta referência?</string>
+    <string name="refs_problem_too_large">Grande demais. Fotos podem ter até 5 MB cada, seis por referência, e um PDF até 10 MB.</string>
+    <string name="refs_problem_unsupported">Esse tipo de arquivo não é aceito. Use fotos JPEG, PNG ou WebP, ou um PDF.</string>
+    <string name="refs_problem_blank_name">Uma referência precisa de um nome.</string>
+    <string name="refs_problem_empty">Não há nada para salvar.</string>
 </resources>

@@ -88,4 +88,43 @@
     <string name="send_server">Gemini is having trouble. Try again.</string>
     <string name="send_too_large">The photos and reference files are too large to send together. Remove some and try again.</string>
     <string name="send_other">Something went wrong. Try again.</string>
+
+    <!-- More shared actions -->
+    <string name="action_rename">Rename</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_replace">Replace</string>
+    <string name="action_ok">OK</string>
+
+    <!-- Recurring -->
+    <string name="recurring_new">New</string>
+    <string name="recurring_new_title">New conversation</string>
+    <string name="recurring_rename_title">Rename conversation</string>
+    <string name="recurring_empty">No saved conversations yet. Add one for a place you go to often.</string>
+    <string name="recurring_logged">Logged: %1$s</string>
+    <string name="recurring_has_references">references attached</string>
+    <string name="recurring_delete_title">Delete this conversation?</string>
+    <string name="recurring_delete_text">Its messages, photos and references are removed from this phone. Nothing in the sheet changes.</string>
+
+    <!-- References -->
+    <string name="refs_general">General</string>
+    <string name="refs_general_hint">Used in every conversation</string>
+    <string name="refs_conversation">This conversation</string>
+    <string name="refs_conversation_hint">Used only in %1$s</string>
+    <string name="refs_temporary_hint">These go when the temporary chat goes</string>
+    <string name="refs_add_text">Add text</string>
+    <string name="refs_add_camera">Take photo</string>
+    <string name="refs_add_gallery">Add photos</string>
+    <string name="refs_add_pdf">Add PDF</string>
+    <string name="refs_kind_text">Text</string>
+    <string name="refs_kind_photos">Photos: %1$d</string>
+    <string name="refs_kind_pdf">PDF</string>
+    <string name="refs_empty">Nothing here yet.</string>
+    <string name="refs_name_title">Name this reference</string>
+    <string name="refs_text_title">Text reference</string>
+    <string name="refs_rename_title">Rename reference</string>
+    <string name="refs_remove_title">Remove this reference?</string>
+    <string name="refs_problem_too_large">That is too large. Photos can be up to 5 MB each, six per reference, and a PDF up to 10 MB.</string>
+    <string name="refs_problem_unsupported">That kind of file is not supported. Use JPEG, PNG or WebP photos, or a PDF.</string>
+    <string name="refs_problem_blank_name">A reference needs a name.</string>
+    <string name="refs_problem_empty">There is nothing to save.</string>
 </resources>
