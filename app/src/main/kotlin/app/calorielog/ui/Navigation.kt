@@ -18,6 +18,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.calorielog.AppContainer
+import app.calorielog.ui.analytics.AnalyticsScreen
+import app.calorielog.ui.analytics.AnalyticsViewModel
+import app.calorielog.ui.common.Tab
+import app.calorielog.ui.common.TabBar
 import app.calorielog.chat.ConversationStore
 import app.calorielog.ui.chat.ChatScreen
 import app.calorielog.ui.chat.ChatViewModel
@@ -39,6 +43,7 @@ object Routes {
     const val START = "start"
     const val RECURRING = "recurring"
     const val SETTINGS = "settings"
+    const val ANALYTICS = "analytics"
     const val CHAT = "chat/{id}"
     const val REFERENCES = "references/{conversationId}"
     const val GENERAL = "general"
@@ -88,6 +93,9 @@ fun AppNavHost(container: AppContainer) {
                 onGeneralReferences = { go(Routes.references(null)) },
                 onOpenConversation = { id -> go(Routes.chat(id)) },
                 onSettings = { go(Routes.SETTINGS) },
+                bottomBar = {
+                    TabBar(Tab.LOG, onLog = {}, onAnalytics = { go(Routes.ANALYTICS) { popUpTo(Routes.START) } })
+                },
             )
         }
         composable(Routes.CHAT) { entry ->
@@ -129,6 +137,30 @@ fun AppNavHost(container: AppContainer) {
                 onBack = { navController.popBackStack(Routes.START, inclusive = false) },
                 onReferences = { go(Routes.references(state.conversationId)) },
                 onSettings = { go(Routes.SETTINGS) },
+            )
+        }
+        composable(Routes.ANALYTICS) {
+            val viewModel: AnalyticsViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer {
+                        AnalyticsViewModel(container.logRepository, container.settings, container.keyVault, container.analyticsChoices)
+                    }
+                },
+            )
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            LifecycleResumeEffect(Unit) {
+                viewModel.onShown()
+                onPauseOrDispose { }
+            }
+            AnalyticsScreen(
+                state = state,
+                onMetric = viewModel::choose,
+                onSpan = viewModel::choose,
+                onRetry = viewModel::retry,
+                onSettings = { go(Routes.SETTINGS) },
+                bottomBar = {
+                    TabBar(Tab.ANALYTICS, onLog = { navController.popBackStack(Routes.START, inclusive = false) }, onAnalytics = {})
+                },
             )
         }
         composable(Routes.RECURRING) {

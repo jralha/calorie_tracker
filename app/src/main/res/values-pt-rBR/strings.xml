@@ -139,6 +139,27 @@
     <string name="card_dismiss">Descartar</string>
     <string name="recurring_delete_unsettled">Ela contém uma refeição que não foi confirmada na planilha.</string>
 
+    <!-- Analytics -->
+    <string name="tab_log">Registro</string>
+    <string name="tab_analytics">Análise</string>
+    <string name="metric_calories">Calorias</string>
+    <string name="metric_protein">Proteína</string>
+    <string name="span_month">30 dias</string>
+    <string name="span_quarter">90 dias</string>
+    <string name="span_all">Tudo</string>
+    <string name="average_3">Média de 3 dias</string>
+    <string name="average_7">Média de 7 dias</string>
+    <string name="average_14">Média de 14 dias</string>
+    <string name="chart_over_time">Ao longo do tempo</string>
+    <string name="chart_by_weekday">Por dia da semana</string>
+    <string name="legend_daily">Diário</string>
+    <string name="legend_target">Meta</string>
+    <string name="chart_tap_hint">Toque no gráfico para ver os números.</string>
+    <string name="analytics_nothing_yet">Nada para mostrar ainda. Um dia aparece aqui depois que termina.</string>
+    <string name="analytics_nothing_in_span">Nada foi registrado neste período.</string>
+    <string name="weekday_days_counted">Dias contados: %1$d</string>
+    <string name="weekday_none">%1$s: nada registrado</string>
+
     <!-- Settings: Gemini -->
     <string name="settings_key_title">Chave do Gemini</string>
     <string name="settings_key_label">Chave da API do Gemini</string>

@@ -139,6 +139,27 @@
     <string name="card_dismiss">Dismiss</string>
     <string name="recurring_delete_unsettled">It holds a meal that has not been confirmed in the sheet.</string>
 
+    <!-- Analytics -->
+    <string name="tab_log">Log</string>
+    <string name="tab_analytics">Analytics</string>
+    <string name="metric_calories">Calories</string>
+    <string name="metric_protein">Protein</string>
+    <string name="span_month">30 days</string>
+    <string name="span_quarter">90 days</string>
+    <string name="span_all">All</string>
+    <string name="average_3">3-day average</string>
+    <string name="average_7">7-day average</string>
+    <string name="average_14">14-day average</string>
+    <string name="chart_over_time">Over time</string>
+    <string name="chart_by_weekday">By weekday</string>
+    <string name="legend_daily">Daily</string>
+    <string name="legend_target">Target</string>
+    <string name="chart_tap_hint">Tap the chart for the numbers.</string>
+    <string name="analytics_nothing_yet">Nothing to show yet. A day appears here once it is over.</string>
+    <string name="analytics_nothing_in_span">Nothing was logged in this time span.</string>
+    <string name="weekday_days_counted">Days counted: %1$d</string>
+    <string name="weekday_none">%1$s: nothing logged</string>
+
     <!-- Settings: Gemini -->
     <string name="settings_key_title">Gemini key</string>
     <string name="settings_key_label">Gemini API key</string>

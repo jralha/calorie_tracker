@@ -38,9 +38,10 @@ fun StartScreen(
     onGeneralReferences: () -> Unit,
     onOpenConversation: (String) -> Unit,
     onSettings: () -> Unit,
+    bottomBar: @Composable () -> Unit,
 ) {
     val locale = currentLocale()
-    Scaffold { padding ->
+    Scaffold(bottomBar = bottomBar) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
