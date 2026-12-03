@@ -199,6 +199,7 @@ class GeminiHttpApiTest {
             error(401, "unauthenticated") to GeminiError.BadKey,
             error(403, "permission denied") to GeminiError.NoAccess,
             error(404, "model not found") to GeminiError.ModelUnavailable,
+            error(402, "prepayment credits are depleted") to GeminiError.OutOfCredits,
             error(429, "quota") to GeminiError.QuotaExceeded,
             error(500, "internal") to GeminiError.Server,
             error(503, "overloaded") to GeminiError.Server,

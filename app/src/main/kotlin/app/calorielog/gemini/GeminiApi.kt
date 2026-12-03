@@ -47,6 +47,7 @@ sealed class GeminiError(message: String? = null) : Exception(message) {
     object NoAccess : GeminiError("The key has no access to this")
     object ModelUnavailable : GeminiError("The model is not available")
     object QuotaExceeded : GeminiError("Quota or rate limit reached")
+    object OutOfCredits : GeminiError("The prepaid credit is used up")
     object Blocked : GeminiError("The request was blocked")
     object Server : GeminiError("The service failed")
     class Other(val code: Int, val detail: String) : GeminiError(detail)

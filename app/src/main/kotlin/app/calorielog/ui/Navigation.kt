@@ -117,7 +117,9 @@ fun AppNavHost(container: AppContainer) {
                 onRetrySend = viewModel::retrySend,
                 onEditRow = viewModel::editRow,
                 onRemoveRow = viewModel::removeRow,
-                onLogIt = viewModel::logIt,
+                onLogToday = viewModel::logToday,
+                onLogOn = viewModel::logOn,
+                onRetryLog = viewModel::logIt,
                 onDismiss = viewModel::dismiss,
                 onKeep = { name ->
                     viewModel.keep(name)?.let { keptId ->

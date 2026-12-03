@@ -1,18 +1,31 @@
 # Setting up Calorie Log
 
-This is done once. Nothing here needs a billing account or a payment method.
+This is done once. It assumes a **paid-tier Gemini key**. The Google sign-in and Sheets parts need no billing of their own.
 
-You will need this PC, your Android phone with a USB cable, and the Google account that owns your calorie sheet.
+You will need your Android phone and the Google account that owns your calorie sheet.
 
-## 1. Create a Gemini key
+## 1. Your Gemini key
 
-1. Open [Google AI Studio](https://aistudio.google.com/) and sign in.
-2. Open the API keys page and choose **Create API key**. Accept the terms if asked.
+1. Open [Google AI Studio](https://aistudio.google.com/) and go to the API keys page.
+2. Use a key whose project shows as paid tier, or choose **Create API key** in a project that has billing set up. Paid tier belongs to the billing account, so every key in the project gets it.
 3. Copy the key. You paste it into the app in step 4.
+4. Set a limit: on the AI Studio **Spend** page, edit the **Monthly spend cap**. Google calls this experimental and says spending can overshoot by about ten minutes of use.
 
-Do not link a billing account. The key works on the free tier as it is.
+On the paid tier Google does not use your prompts or the replies to improve its products. That covers your food photos, your descriptions, your references and the food history the app sends with each message. Google still logs them for a limited time to detect abuse, and keeps anything sent with a web search for 30 days.
 
-Content sent on the free tier is used by Google to improve its products. That covers your food photos, your descriptions, your references and the food history the app sends with each message.
+If your billing account uses prepaid credits and the balance reaches zero, the key stops working until you add more. The app says so when you send a message.
+
+### What it costs
+
+Prices in US dollars as of December 2026. Check the [pricing page](https://ai.google.dev/gemini-api/docs/pricing) for current ones.
+
+| Model | Per million tokens in | Per million tokens out |
+|---|---|---|
+| Gemini 4 Hydrogen (the app picks this one) | $1.50 | $7.50 |
+| Gemini 3.8 Flash and 3.6 Flash | $0.75, then $1.50 from January 2027 | $3.75, then $7.50 from January 2027 |
+| Gemini 3.5 Flash-Lite | $0.30 | $2.50 |
+
+Web searches are counted separately. Gemini 3 and newer models share 5,000 free searches a month, then cost $14 per 1,000. One lookup can run more than one search.
 
 ## 2. Let the app sign in to Google Sheets
 
@@ -21,6 +34,7 @@ The app adds rows to your sheet as you, so Google needs to know the app. This ta
 1. **Create a project.** Any name will do, for example "Calorie Log".
 2. **Turn on the Sheets API.** Go to "APIs and services", then "Library". Find "Google Sheets API" and choose **Enable**.
 3. **Set up the consent screen.** Go to "Google Auth Platform". Enter an app name and your email address, and choose the audience **External**.
+   - Before it lets you publish, Google asks for more on the "Branding" page. Home page: `https://jralha.github.io/calorie_tracker/`. Privacy policy: `https://jralha.github.io/calorie_tracker/privacy.html`. Authorized domain: `jralha.github.io`. Leave the logo and terms of service empty. These two pages live on the repository's `gh-pages` branch.
 4. **Publish the app.** Under "Audience", choose **Publish app** so the status reads "In production".
    - This is what keeps you signed in. While the status is "Testing", Google ends the sign-in after 7 days.
    - Because the app is not verified by Google, the first sign-in shows a screen saying "Google hasn't verified this app". Choose "Advanced", then continue. That is expected for an app only you use.
@@ -82,7 +96,7 @@ A local build calls itself version 0.1.0 unless you add `-PappVersion=1.2.3`.
 Open the app. The start screen lists what is still missing. Open **Settings** and work down the page.
 
 1. **Gemini key.** Paste the key and choose Save. The app checks it and lists the models your key can use.
-2. **Model.** One is picked for you. Change it here if it ever stops working, since which models are free changes over time.
+2. **Model.** Gemini 4 Hydrogen is picked for you if your key offers it. Change it here to trade cost against quality, or if a model is retired.
 3. **Google account.** Choose "Sign in to Google" and pick the account that owns the sheet.
 4. **Sheet.** Paste the link to the sheet and choose Save. For the first run, use a copy, as described next.
 5. **Language.** English, Brazilian Portuguese, or follow the phone.
@@ -108,16 +122,16 @@ Also check that the Log tab has nothing to the right of column D. Data out there
 
 ## 6. Web lookup
 
-Settings shows one of four statuses under "Web lookup".
+With a paid key, Settings should read **On, using the chosen model** under "Web lookup".
 
 | Status | What it means |
 |---|---|
-| On, using the chosen model | Your key can search with the model you picked. This is the case on a paid key. |
-| On, using Gemini 2.5 Flash-Lite | Your key cannot search with the chosen model, but can with this older one. This is the free-tier case. |
-| Not available with this key | Neither works. The agent says so when it would have looked something up, and estimates anyway. |
+| On, using the chosen model | The expected result. |
+| On, using Gemini 2.5 Flash-Lite | The key could not search with the chosen model. Check that its project is on the paid tier, then choose "Check again". |
+| Not available with this key | Neither model can search. Check the project's billing and spend cap. The agent still estimates, and says when it would have looked something up. |
 | Not checked yet | The app could not reach Gemini to find out. Choose "Check again". |
 
-The app works this out when you save a key or change the model, and again if a lookup fails. If you later switch to a paid key, it changes over without a rebuild.
+The app works this out when you save a key or change the model, and again if a lookup fails.
 
 ## Checking Gemini from this PC
 

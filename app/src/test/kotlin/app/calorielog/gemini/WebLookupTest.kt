@@ -17,6 +17,16 @@ class WebLookupTest {
     private fun ok() = gemini.enqueue(FakeGeminiApi.text("OK"))
 
     @Test
+    fun runningOutOfCreditIsNotARefusal() = runTest {
+        store.route = LookupRoute.MAIN_MODEL
+        gemini.enqueue(GeminiError.OutOfCredits)
+
+        assertEquals(LookupRoute.UNKNOWN, lookup.detect("K", main))
+        assertEquals(LookupRoute.MAIN_MODEL, store.route)
+        assertEquals(1, gemini.requests.size)
+    }
+
+    @Test
     fun paidKeyUsesTheMainModel() = runTest {
         ok()
 

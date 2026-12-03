@@ -66,6 +66,9 @@
     <!-- Proposal card -->
     <string name="card_title">Proposal</string>
     <string name="card_log_it">Log it</string>
+    <string name="log_when_title">Which day is this?</string>
+    <string name="log_today">Log today</string>
+    <string name="log_previous_date">Previous date</string>
     <string name="card_edit">Edit</string>
     <string name="card_done">Done</string>
     <string name="card_logging">Adding to the sheet…</string>
@@ -83,7 +86,8 @@
     <string name="send_bad_key">Gemini did not accept the key. Check it in Settings.</string>
     <string name="send_no_access">This key cannot use the chosen model. Pick another model in Settings.</string>
     <string name="send_model_unavailable">The chosen model is no longer available. Pick another model in Settings.</string>
-    <string name="send_quota">The free allowance for this model is used up for now. Wait a while, or pick another model in Settings.</string>
+    <string name="send_quota">This model has reached its usage limit for now. Wait a while, or pick another model in Settings.</string>
+    <string name="send_no_credit">The Gemini prepaid credit has run out. Add credit in Google AI Studio, then try again.</string>
     <string name="send_blocked">Gemini declined to answer that.</string>
     <string name="send_server">Gemini is having trouble. Try again.</string>
     <string name="send_too_large">The photos and reference files are too large to send together. Remove some and try again.</string>

@@ -192,6 +192,7 @@ class GeminiHttpApi(
             code == 400 && message.contains("API key", ignoreCase = true) -> GeminiError.BadKey
             code == 403 -> GeminiError.NoAccess
             code == 404 -> GeminiError.ModelUnavailable
+            code == 402 -> GeminiError.OutOfCredits
             code == 429 -> GeminiError.QuotaExceeded
             code >= 500 -> GeminiError.Server
             else -> GeminiError.Other(code, message)

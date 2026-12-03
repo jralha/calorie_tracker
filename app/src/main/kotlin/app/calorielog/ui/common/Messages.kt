@@ -26,6 +26,7 @@ fun SendError.messageRes(): Int = when (this) {
     SendError.NO_ACCESS -> R.string.send_no_access
     SendError.MODEL_UNAVAILABLE -> R.string.send_model_unavailable
     SendError.QUOTA -> R.string.send_quota
+    SendError.NO_CREDIT -> R.string.send_no_credit
     SendError.BLOCKED -> R.string.send_blocked
     SendError.SERVER -> R.string.send_server
     SendError.TOO_LARGE -> R.string.send_too_large

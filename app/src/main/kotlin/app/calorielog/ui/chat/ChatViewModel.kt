@@ -173,18 +173,37 @@ class ChatViewModel(
         }
     }
 
-    /** Asks for the card to be written to the sheet. Only the owner's tap reaches this. */
+    /** Logs a draft card with today's date on every row. */
+    fun logToday(proposalId: String) = logOn(proposalId, logRepository.today())
+
+    /**
+     * Logs a draft card with [date] on every row. Nothing else about the rows changes. A card that
+     * has already been sent keeps its dates, since a retry has to look for what was sent.
+     */
+    fun logOn(proposalId: String, date: LocalDate) {
+        val card = cards().firstOrNull { it.id == proposalId } ?: return
+        if (_state.value.sending || card.state != ProposalState.DRAFT) return
+        if (!RowRules.dateOk(date, logRepository.today()) || reportMissingSheetSetup()) return
+        if (card.rows.any { it.date != date }) {
+            changeCard(proposalId) { it.copy(rows = it.rows.map { row -> row.copy(date = date) }) }
+        }
+        logIt(proposalId)
+    }
+
+    /** Asks for the card to be written to the sheet as it stands. Only the owner's tap reaches this. */
     fun logIt(proposalId: String) {
         val card = cards().firstOrNull { it.id == proposalId } ?: return
         if (_state.value.sending) return
         if (card.state != ProposalState.DRAFT && card.state != ProposalState.FAILED) return
-        val missing = missingSetup(settings.settings.value, keyVault).filter { it != SetupItem.GEMINI_KEY }
-        if (missing.isNotEmpty()) {
-            _state.update { it.copy(missing = missing) }
-            return
-        }
+        if (reportMissingSheetSetup()) return
         writer.submit(conversationId, proposalId)
         reload()
+    }
+
+    private fun reportMissingSheetSetup(): Boolean {
+        val missing = missingSetup(settings.settings.value, keyVault).filter { it != SetupItem.GEMINI_KEY }
+        if (missing.isNotEmpty()) _state.update { it.copy(missing = missing) }
+        return missing.isNotEmpty()
     }
 
     /** Retires a failed card the owner no longer wants. Nothing is written or removed in the sheet. */

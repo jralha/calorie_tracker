@@ -53,12 +53,30 @@ fun ProposalCard(
     today: LocalDate,
     onEditRow: (Int, LogRow) -> Unit,
     onRemoveRow: (Int) -> Unit,
-    onLogIt: () -> Unit,
+    onLogToday: () -> Unit,
+    onLogOn: (LocalDate) -> Unit,
+    onRetry: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
     var editing by rememberSaveable(card.id) { mutableStateOf(false) }
+    var askingDate by rememberSaveable(card.id) { mutableStateOf(false) }
+    if (askingDate && enabled && card.state == ProposalState.DRAFT) {
+        LogDateDialog(
+            cardDate = card.rows.firstOrNull()?.date ?: today,
+            today = today,
+            onToday = {
+                askingDate = false
+                onLogToday()
+            },
+            onDate = {
+                askingDate = false
+                onLogOn(it)
+            },
+            onDismiss = { askingDate = false },
+        )
+    }
     val canEdit = enabled &&
         (card.state == ProposalState.DRAFT || (card.state == ProposalState.FAILED && !card.unresolved))
 
@@ -87,7 +105,7 @@ fun ProposalCard(
             card.rows.forEach { RowLine(it, locale) }
             when (card.state) {
                 ProposalState.DRAFT -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onLogIt, enabled = enabled) { Text(stringResource(R.string.card_log_it)) }
+                    Button(onClick = { askingDate = true }, enabled = enabled) { Text(stringResource(R.string.card_log_it)) }
                     OutlinedButton(onClick = { editing = true }, enabled = enabled) { Text(stringResource(R.string.card_edit)) }
                 }
                 ProposalState.LOGGING -> Row(
@@ -110,7 +128,7 @@ fun ProposalCard(
                         Text(stringResource(R.string.card_unresolved), style = MaterialTheme.typography.bodySmall)
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onLogIt, enabled = enabled) { Text(stringResource(R.string.action_try_again)) }
+                        Button(onClick = onRetry, enabled = enabled) { Text(stringResource(R.string.action_try_again)) }
                         if (!card.unresolved) {
                             OutlinedButton(onClick = { editing = true }, enabled = enabled) { Text(stringResource(R.string.card_edit)) }
                         }

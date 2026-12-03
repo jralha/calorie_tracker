@@ -278,6 +278,7 @@ class AgentSessionTest {
             GeminiError.NoAccess to SendError.NO_ACCESS,
             GeminiError.ModelUnavailable to SendError.MODEL_UNAVAILABLE,
             GeminiError.QuotaExceeded to SendError.QUOTA,
+            GeminiError.OutOfCredits to SendError.NO_CREDIT,
             GeminiError.Blocked to SendError.BLOCKED,
             GeminiError.Server to SendError.SERVER,
             GeminiError.Other(418, "teapot") to SendError.OTHER,

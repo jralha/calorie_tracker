@@ -1,5 +1,6 @@
 package app.calorielog.ui.chat
 
+import java.time.LocalDate
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -76,7 +77,9 @@ fun ChatScreen(
     onRetrySend: () -> Unit,
     onEditRow: (String, Int, LogRow) -> Unit,
     onRemoveRow: (String, Int) -> Unit,
-    onLogIt: (String) -> Unit,
+    onLogToday: (String) -> Unit,
+    onLogOn: (String, LocalDate) -> Unit,
+    onRetryLog: (String) -> Unit,
     onDismiss: (String) -> Unit,
     onKeep: (String) -> Unit,
     onBack: () -> Unit,
@@ -140,7 +143,9 @@ fun ChatScreen(
                             today = state.today,
                             onEditRow = { index, row -> onEditRow(entry.id, index, row) },
                             onRemoveRow = { index -> onRemoveRow(entry.id, index) },
-                            onLogIt = { onLogIt(entry.id) },
+                            onLogToday = { onLogToday(entry.id) },
+                            onLogOn = { date -> onLogOn(entry.id, date) },
+                            onRetry = { onRetryLog(entry.id) },
                             onDismiss = { onDismiss(entry.id) },
                         )
                         is ToolResultEntry -> Unit

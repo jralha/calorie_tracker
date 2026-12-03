@@ -17,7 +17,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-enum class SendError { NO_NETWORK, BAD_KEY, NO_ACCESS, MODEL_UNAVAILABLE, QUOTA, BLOCKED, SERVER, TOO_LARGE, OTHER }
+enum class SendError { NO_NETWORK, BAD_KEY, NO_ACCESS, MODEL_UNAVAILABLE, QUOTA, NO_CREDIT, BLOCKED, SERVER, TOO_LARGE, OTHER }
 
 data class SendResult(val conversation: Conversation, val error: SendError? = null)
 
@@ -183,6 +183,7 @@ class AgentSession(
         GeminiError.NoAccess -> SendError.NO_ACCESS
         GeminiError.ModelUnavailable -> SendError.MODEL_UNAVAILABLE
         GeminiError.QuotaExceeded -> SendError.QUOTA
+        GeminiError.OutOfCredits -> SendError.NO_CREDIT
         GeminiError.Blocked -> SendError.BLOCKED
         GeminiError.Server -> SendError.SERVER
         is GeminiError.Other -> SendError.OTHER

@@ -85,7 +85,8 @@ class WebLookup(private val gemini: GeminiApi, private val store: LookupRouteSto
     private fun LookupRoute.model(mainModel: String): String =
         if (this == LookupRoute.FLASH_LITE_25) FLASH_LITE_25_MODEL else mainModel
 
-    private fun GeminiError.isTransient(): Boolean = this is GeminiError.NoNetwork || this is GeminiError.Server
+    private fun GeminiError.isTransient(): Boolean =
+        this is GeminiError.NoNetwork || this is GeminiError.Server || this is GeminiError.OutOfCredits
 
     companion object {
         const val FLASH_LITE_25_MODEL = "gemini-2.5-flash-lite"

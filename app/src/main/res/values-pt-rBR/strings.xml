@@ -66,6 +66,9 @@
     <!-- Proposal card -->
     <string name="card_title">Proposta</string>
     <string name="card_log_it">Registrar</string>
+    <string name="log_when_title">De que dia é isto?</string>
+    <string name="log_today">Registrar hoje</string>
+    <string name="log_previous_date">Data anterior</string>
     <string name="card_edit">Editar</string>
     <string name="card_done">Concluir</string>
     <string name="card_logging">Adicionando à planilha…</string>
@@ -83,7 +86,8 @@
     <string name="send_bad_key">O Gemini não aceitou a chave. Confira em Configurações.</string>
     <string name="send_no_access">Esta chave não pode usar o modelo escolhido. Escolha outro modelo em Configurações.</string>
     <string name="send_model_unavailable">O modelo escolhido não está mais disponível. Escolha outro modelo em Configurações.</string>
-    <string name="send_quota">A cota gratuita deste modelo acabou por enquanto. Espere um pouco ou escolha outro modelo em Configurações.</string>
+    <string name="send_quota">Este modelo atingiu o limite de uso por enquanto. Espere um pouco ou escolha outro modelo em Configurações.</string>
+    <string name="send_no_credit">O crédito pré-pago do Gemini acabou. Adicione crédito no Google AI Studio e tente de novo.</string>
     <string name="send_blocked">O Gemini se recusou a responder isso.</string>
     <string name="send_server">O Gemini está com problemas. Tente de novo.</string>
     <string name="send_too_large">As fotos e os arquivos de referência são grandes demais para enviar juntos. Remova alguns e tente de novo.</string>

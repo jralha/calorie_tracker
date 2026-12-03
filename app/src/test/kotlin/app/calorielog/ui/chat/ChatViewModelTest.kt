@@ -302,6 +302,70 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun loggingOnAPreviousDateChangesOnlyTheDateOfEveryRow() {
+        val second = LogRow(today, "mochi", 120.0, 2.0)
+        val id = saved(draft(listOf(plate, second)))
+        val viewModel = viewModel(id)
+        val day = today.minusDays(3)
+
+        viewModel.logOn("card", day)
+
+        assertEquals(ProposalState.LOGGED, card(viewModel).state)
+        assertEquals(listOf(plate.copy(date = day), second.copy(date = day)), card(viewModel).rows)
+        assertEquals(1, timesInSheet(plate.copy(date = day)))
+        assertEquals(1, timesInSheet(second.copy(date = day)))
+        assertEquals(0, timesInSheet(plate))
+        assertTrue(conversations.load(id)!!.pendingNotes.single().contains("2026-11-29 prato 600g"))
+    }
+
+    @Test
+    fun loggingTodayUsesTodaysDateEvenIfTheCardSaidOtherwise() {
+        val id = saved(draft(listOf(plate.copy(date = today.minusDays(1)))))
+        val viewModel = viewModel(id)
+
+        viewModel.logToday("card")
+
+        assertEquals(1, timesInSheet(plate))
+        assertEquals(listOf(plate), card(viewModel).rows)
+    }
+
+    @Test
+    fun aDateInTheFutureIsNotLogged() {
+        val id = saved(draft())
+        val viewModel = viewModel(id)
+
+        viewModel.logOn("card", today.plusDays(1))
+
+        assertEquals(ProposalState.DRAFT, card(viewModel).state)
+        assertEquals(listOf(plate), card(viewModel).rows)
+        assertEquals(0, sheet.appendCalls)
+    }
+
+    @Test
+    fun theDateOfACardThatMayAlreadyBeInTheSheetCannotBeChanged() {
+        val id = saved(ProposalEntry("card", now, listOf(plate), ProposalState.FAILED, LogFailure.NO_NETWORK, baseline = 2, unresolved = true))
+        val viewModel = viewModel(id)
+
+        viewModel.logOn("card", today.minusDays(3))
+
+        assertEquals(listOf(plate), card(viewModel).rows)
+        assertEquals(ProposalState.FAILED, card(viewModel).state)
+        assertEquals(0, sheet.appendCalls)
+    }
+
+    @Test
+    fun theDateIsLeftAloneWhileSetupIsIncomplete() {
+        val id = saved(draft())
+        settings.update { it.copy(spreadsheetId = null, googleAuthorized = false) }
+        val viewModel = viewModel(id)
+
+        viewModel.logOn("card", today.minusDays(3))
+
+        assertEquals(listOf(plate), card(viewModel).rows)
+        assertEquals(listOf(SetupItem.GOOGLE_SIGN_IN, SetupItem.SHEET), viewModel.state.value.missing)
+    }
+
+    @Test
     fun retryAfterAnUnknownOutcomeDoesNotDuplicate() {
         val id = saved(draft())
         val viewModel = viewModel(id)
