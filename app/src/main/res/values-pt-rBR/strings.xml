@@ -1,4 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Registro de calorias</string>
+
+    <!-- Totals -->
+    <string name="totals_kcal_today">Kcal hoje</string>
+    <string name="totals_protein_today">Proteína hoje</string>
+    <string name="totals_of">%1$s de %2$s</string>
+    <string name="totals_of_grams">%1$s de %2$s g</string>
+    <string name="totals_grams">%1$s g</string>
+    <string name="totals_unknown">–</string>
+
+    <!-- Start screen -->
+    <string name="start_question">O que você vai registrar?</string>
+    <string name="start_one_off">Refeição avulsa</string>
+    <string name="start_one_off_hint">Um chat temporário, que não fica salvo</string>
+    <string name="start_recurring">Recorrente</string>
+    <string name="start_recurring_hint">Um lugar com conversa própria</string>
+    <string name="start_continue">Continuar o último chat</string>
+    <string name="start_continue_age">há %1$d min</string>
+    <string name="general_references">Referências gerais</string>
+    <string name="settings">Configurações</string>
+
+    <!-- Setup notice -->
+    <string name="setup_title">Termine a configuração</string>
+    <string name="setup_missing_key">Adicione sua chave do Gemini e escolha um modelo</string>
+    <string name="setup_missing_google">Entre na sua conta Google</string>
+    <string name="setup_missing_sheet">Escolha a planilha de registro</string>
+    <string name="setup_open_settings">Abrir Configurações</string>
+
+    <!-- Sheet problems -->
+    <string name="failure_no_network">Sem conexão com a internet.</string>
+    <string name="failure_sign_in_needed">Entre de novo na sua conta Google em Configurações.</string>
+    <string name="failure_sheet_not_found">A planilha não foi encontrada. Confira o link em Configurações.</string>
+    <string name="failure_no_access">Esta conta Google não pode editar a planilha.</string>
+    <string name="failure_no_log_tab">A planilha não tem uma aba chamada Log.</string>
+    <string name="failure_unexpected_headers">A primeira linha da aba Log não é Date, Description, Kcal, Protein (g). Nada foi gravado.</string>
+    <string name="failure_write_failed">Não foi possível adicionar a linha à planilha.</string>
+    <string name="failure_not_verified">O app não conseguiu confirmar que a linha chegou à planilha.</string>
+    <string name="failure_sheet_error">O Google Planilhas retornou um erro. Tente de novo.</string>
 </resources>

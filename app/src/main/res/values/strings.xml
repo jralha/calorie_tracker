@@ -1,4 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Calorie Log</string>
+
+    <!-- Totals -->
+    <string name="totals_kcal_today">Kcal today</string>
+    <string name="totals_protein_today">Protein today</string>
+    <string name="totals_of">%1$s of %2$s</string>
+    <string name="totals_of_grams">%1$s of %2$s g</string>
+    <string name="totals_grams">%1$s g</string>
+    <string name="totals_unknown">–</string>
+
+    <!-- Start screen -->
+    <string name="start_question">What are you logging?</string>
+    <string name="start_one_off">One-off meal</string>
+    <string name="start_one_off_hint">A temporary chat, not kept</string>
+    <string name="start_recurring">Recurring</string>
+    <string name="start_recurring_hint">A place with its own conversation</string>
+    <string name="start_continue">Continue last chat</string>
+    <string name="start_continue_age">%1$d min ago</string>
+    <string name="general_references">General references</string>
+    <string name="settings">Settings</string>
+
+    <!-- Setup notice -->
+    <string name="setup_title">Finish setting up</string>
+    <string name="setup_missing_key">Add your Gemini key and pick a model</string>
+    <string name="setup_missing_google">Sign in to Google</string>
+    <string name="setup_missing_sheet">Choose the sheet to log to</string>
+    <string name="setup_open_settings">Open Settings</string>
+
+    <!-- Sheet problems -->
+    <string name="failure_no_network">No internet connection.</string>
+    <string name="failure_sign_in_needed">Sign in to Google again in Settings.</string>
+    <string name="failure_sheet_not_found">The sheet could not be found. Check the link in Settings.</string>
+    <string name="failure_no_access">This Google account cannot edit the sheet.</string>
+    <string name="failure_no_log_tab">The sheet has no tab named Log.</string>
+    <string name="failure_unexpected_headers">The first row of the Log tab is not Date, Description, Kcal, Protein (g). Nothing was written.</string>
+    <string name="failure_write_failed">The row could not be added to the sheet.</string>
+    <string name="failure_not_verified">The app could not confirm that the row reached the sheet.</string>
+    <string name="failure_sheet_error">Google Sheets returned an error. Try again.</string>
 </resources>

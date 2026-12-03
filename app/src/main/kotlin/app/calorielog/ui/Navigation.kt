@@ -1,0 +1,73 @@
+package app.calorielog.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import app.calorielog.AppContainer
+import app.calorielog.ui.start.StartScreen
+import app.calorielog.ui.start.StartViewModel
+
+object Routes {
+    const val START = "start"
+    const val RECURRING = "recurring"
+    const val SETTINGS = "settings"
+    const val CHAT = "chat/{id}"
+    const val REFERENCES = "references/{conversationId}"
+    const val GENERAL = "general"
+
+    fun chat(id: String) = "chat/$id"
+
+    /** References for one conversation, or only the general ones when [conversationId] is null. */
+    fun references(conversationId: String?) = "references/${conversationId ?: GENERAL}"
+}
+
+@Composable
+fun AppNavHost(container: AppContainer) {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = Routes.START) {
+        composable(Routes.START) {
+            val viewModel: StartViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer {
+                        StartViewModel(
+                            container.logRepository, container.conversations, container.settings, container.keyVault, container.clock,
+                        )
+                    }
+                },
+            )
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            LifecycleResumeEffect(Unit) {
+                viewModel.onShown()
+                onPauseOrDispose { }
+            }
+            StartScreen(
+                state = state,
+                onOneOff = { navController.navigate(Routes.chat(viewModel.startOneOff())) },
+                onRecurring = { navController.navigate(Routes.RECURRING) },
+                onContinue = { navController.navigate(Routes.chat(viewModel.continueLast())) },
+                onGeneralReferences = { navController.navigate(Routes.references(null)) },
+                onSettings = { navController.navigate(Routes.SETTINGS) },
+            )
+        }
+        composable(Routes.CHAT) { NotBuiltYet() }
+        composable(Routes.RECURRING) { NotBuiltYet() }
+        composable(Routes.REFERENCES) { NotBuiltYet() }
+        composable(Routes.SETTINGS) { NotBuiltYet() }
+    }
+}
+
+/** Stands in for a screen a later step adds. */
+@Composable
+private fun NotBuiltYet() {
+    Box(Modifier.fillMaxSize())
+}
