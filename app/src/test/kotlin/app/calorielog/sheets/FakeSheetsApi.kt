@@ -29,6 +29,12 @@ class FakeSheetsApi(
     /** Runs at the start of every append, before anything is written. */
     var onAppend: (() -> Unit)? = null
 
+    /** While set and not completed, an append stays in flight: the request is out but has not landed. */
+    var appendGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
+    /** Rows land this many rows lower than the last row of A:D, as when another column holds data further down. */
+    var appendGap = 0
+
     fun logValues(): List<List<Cell>> = log.toList()
 
     override suspend fun read(spreadsheetId: String): SheetSnapshot {
@@ -41,10 +47,12 @@ class FakeSheetsApi(
     override suspend fun appendLogRows(spreadsheetId: String, logSheetId: Int, rows: List<LogRow>) {
         appendCalls++
         onAppend?.invoke()
+        appendGate?.await()
         failAppendBeforeWriting?.let { throw it }
         if (!dropAppends) {
             val lastDataRow = LogTable(logValues()).lastDataRowIndex
             while (log.size > lastDataRow) log.removeAt(log.lastIndex)
+            repeat(appendGap) { log += emptyList<Cell>() }
             rows.forEach { log += cells(it) }
         }
         failAppendAfterWriting?.let { throw it }

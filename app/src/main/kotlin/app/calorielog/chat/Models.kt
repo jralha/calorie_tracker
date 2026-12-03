@@ -74,7 +74,12 @@ data class ProposalEntry(
     val failure: LogFailure? = null,
     val baseline: Int? = null,
     val unresolved: Boolean = false,
-) : Entry
+    /** Google accepted a write for this card. It is never sent again; a retry only looks for it. */
+    val acknowledged: Boolean = false,
+) : Entry {
+    /** Approved by the owner but not known to be in the sheet yet. */
+    val isUnsettled: Boolean get() = state == ProposalState.LOGGING || state == ProposalState.FAILED
+}
 
 @Serializable
 enum class ConversationKind { TEMPORARY, SAVED }
@@ -95,7 +100,11 @@ data class ConversationSummary(
     val updatedAt: Instant,
     val lastLogged: String?,
     val hasReferences: Boolean,
+    val hasUnsettledCard: Boolean = false,
 )
+
+/** A conversation holding a meal the owner approved that is not known to be in the sheet. */
+data class UnsettledConversation(val id: String, val name: String?, val description: String)
 
 sealed interface RefScope {
     data object General : RefScope

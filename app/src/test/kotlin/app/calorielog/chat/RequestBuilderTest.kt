@@ -161,6 +161,15 @@ class RequestBuilderTest {
     }
 
     @Test
+    fun emptyModelTurnsAreNotResent() {
+        val empty = ModelEntry("m0", t0, "", """{"role":"model"}""")
+        val request = build(conversation(user("600g"), empty, user("hello?")))
+
+        assertEquals(1, request.turns.size)
+        assertEquals(listOf("600g", "hello?"), texts(request.turns.single()))
+    }
+
+    @Test
     fun referenceFilesLeadTheRequest() {
         files.references["menu.pdf"] = byteArrayOf(7, 7)
         files.references["label.jpg"] = byteArrayOf(8)

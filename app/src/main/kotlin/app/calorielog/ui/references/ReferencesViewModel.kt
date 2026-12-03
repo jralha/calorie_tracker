@@ -6,6 +6,7 @@ import app.calorielog.chat.ConversationStore
 import app.calorielog.chat.RefScope
 import app.calorielog.chat.Reference
 import app.calorielog.chat.ReferenceError
+import app.calorielog.chat.ReferenceKind
 import app.calorielog.chat.ReferenceStore
 import java.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,11 @@ data class ReferencesState(
     val showsConversationSection: Boolean = false,
     val isTemporary: Boolean = false,
     val problem: ReferenceProblem? = null,
+    /** Files have been picked for a new reference and only its name is still missing. */
+    val awaitingName: PendingReference? = null,
 )
+
+data class PendingReference(val scope: RefScope, val kind: ReferenceKind)
 
 /**
  * General references, and, when opened from a conversation, that conversation's own.
@@ -70,6 +75,38 @@ class ReferencesViewModel(
         attempt { references.replaceFiles(scope, id, listOf(ReferenceStore.PDF_TYPE to bytes)) }
 
     fun remove(scope: RefScope, id: String) = attempt { references.remove(scope, id) }
+
+    /**
+     * Photos came back from the camera or gallery. A replacement is applied at once. For a new
+     * reference they wait here, not on the screen, so a rotation while naming it does not lose them.
+     */
+    fun onImagesPicked(scope: RefScope, replaceId: String?, jpegs: List<ByteArray>) {
+        if (jpegs.isEmpty()) return
+        if (replaceId != null) replaceImages(scope, replaceId, jpegs) else hold(scope, ReferenceKind.IMAGES, jpegs.map { JPEG to it })
+    }
+
+    fun onPdfPicked(scope: RefScope, replaceId: String?, bytes: ByteArray) {
+        if (replaceId != null) replacePdf(scope, replaceId, bytes) else hold(scope, ReferenceKind.PDF, listOf(ReferenceStore.PDF_TYPE to bytes))
+    }
+
+    fun confirmPending(name: String) {
+        val pending = _state.value.awaitingName ?: return
+        val files = pendingFiles
+        cancelPending()
+        attempt { references.addFiles(pending.scope, name, files, clock.instant()) }
+    }
+
+    fun cancelPending() {
+        pendingFiles = emptyList()
+        _state.update { it.copy(awaitingName = null) }
+    }
+
+    private var pendingFiles: List<Pair<String, ByteArray>> = emptyList()
+
+    private fun hold(scope: RefScope, kind: ReferenceKind, files: List<Pair<String, ByteArray>>) {
+        pendingFiles = files
+        _state.update { it.copy(awaitingName = PendingReference(scope, kind)) }
+    }
 
     fun dismissProblem() {
         _state.update { it.copy(problem = null) }

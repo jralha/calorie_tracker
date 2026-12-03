@@ -111,6 +111,27 @@ class LogRepositoryTest {
     }
 
     @Test
+    fun anExpiredSignInClearsTheSignedInFlag() = runTest {
+        settings.update { it.copy(googleAuthorized = true) }
+        sheet.failRead = SheetError.AuthRequired
+
+        repository.refresh()
+
+        assertEquals(LogFailure.SIGN_IN_NEEDED, repository.state.value.failure)
+        assertFalse(settings.settings.value.googleAuthorized)
+    }
+
+    @Test
+    fun otherFailuresLeaveTheSignedInFlagAlone() = runTest {
+        settings.update { it.copy(googleAuthorized = true) }
+        sheet.failRead = SheetError.NoNetwork
+
+        repository.refresh()
+
+        assertTrue(settings.settings.value.googleAuthorized)
+    }
+
+    @Test
     fun theLookupRouteIsBackedByTheSettings() {
         assertEquals(LookupRoute.UNKNOWN, settings.route)
         settings.route = LookupRoute.FLASH_LITE_25

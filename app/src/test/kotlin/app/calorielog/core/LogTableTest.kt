@@ -92,6 +92,23 @@ class LogTableTest {
     }
 
     @Test
+    fun findsABlockOfRowsAnywhereAfterARow() {
+        val a = LogRow(dec1, "a", 1.0, 1.0)
+        val b = LogRow(dec2, "b", 2.0, 2.5)
+        val c = LogRow(dec2, "c", 3.0, 3.0)
+        val table = LogTable(
+            listOf(header, row(dec1, "a", 1.0, 1.0), emptyList(), row(dec2, "b", 2.0, 2.5), row(dec2, "c", 3.0, 3.0), row(dec1, "z", 9.0, 9.0)),
+        )
+        assertTrue(table.containsRowsAfter(1, listOf(b, c)))
+        assertTrue(table.containsRowsAfter(3, listOf(b, c)))
+        assertFalse(table.containsRowsAfter(4, listOf(b, c)))
+        assertFalse(table.containsRowsAfter(1, listOf(c, b)))
+        assertFalse(table.containsRowsAfter(1, emptyList()))
+        assertTrue(table.containsRowsAfter(0, listOf(a)))
+        assertFalse(table.containsRowsAfter(2, listOf(a)))
+    }
+
+    @Test
     fun endsWithIgnoresTrailingEmptyRows() {
         val table = LogTable(
             listOf(header, row(dec1, "a", 1.0, 1.0), row(dec2, "b", 2.0, 2.5), emptyList(), listOf(Empty, Empty)),

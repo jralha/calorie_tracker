@@ -85,11 +85,12 @@ class SheetLoggerTest {
     }
 
     @Test
-    fun definiteFailureIsReported() = runTest {
+    fun aWriteThatMayStillLandIsLeftOpen() = runTest {
+        // A connection error says nothing about whether the request reached Google.
         val sheet = FakeSheetsApi.withRows(a)
         sheet.failAppendBeforeWriting = SheetError.NoNetwork
 
-        assertEquals(LogResult.Failed(LogFailure.WRITE_FAILED), first(sheet, listOf(plate)))
+        assertEquals(LogResult.Failed(LogFailure.WRITE_FAILED, mayHaveLanded = true), first(sheet, listOf(plate)))
         assertEquals(0, count(sheet, plate))
     }
 
@@ -131,7 +132,7 @@ class SheetLoggerTest {
         val sheet = FakeSheetsApi.withRows(a)
         sheet.dropAppends = true
 
-        assertEquals(LogResult.Failed(LogFailure.NOT_VERIFIED), first(sheet, listOf(plate)))
+        assertEquals(LogResult.Failed(LogFailure.NOT_VERIFIED, mayHaveLanded = true, acknowledged = true), first(sheet, listOf(plate)))
     }
 
     @Test
@@ -139,7 +140,7 @@ class SheetLoggerTest {
         val sheet = FakeSheetsApi.withRows(a, whey)
         sheet.dropAppends = true
 
-        assertEquals(LogResult.Failed(LogFailure.NOT_VERIFIED), first(sheet, listOf(whey)))
+        assertEquals(LogResult.Failed(LogFailure.NOT_VERIFIED, mayHaveLanded = true, acknowledged = true), first(sheet, listOf(whey)))
         assertEquals(1, count(sheet, whey))
     }
 
@@ -159,7 +160,7 @@ class SheetLoggerTest {
         val sheet = FakeSheetsApi.withRows(a)
         sheet.scriptedReadFailures += listOf(null, SheetError.NoNetwork)
 
-        assertEquals(LogResult.Failed(LogFailure.NO_NETWORK, mayHaveLanded = true), first(sheet, listOf(plate)))
+        assertEquals(LogResult.Failed(LogFailure.NO_NETWORK, mayHaveLanded = true, acknowledged = true), first(sheet, listOf(plate)))
         val result = retry(sheet, listOf(plate), baseline = baselines.single())
 
         assertTrue(result is LogResult.Logged)
@@ -185,18 +186,65 @@ class SheetLoggerTest {
     }
 
     @Test
-    fun onlyAFailedReadBackLeavesTheOutcomeOpen() = runTest {
-        val refused = FakeSheetsApi.withRows(a)
-        refused.failAppendBeforeWriting = SheetError.NoNetwork
-        assertEquals(false, (first(refused, listOf(plate)) as LogResult.Failed).mayHaveLanded)
+    fun onlyADefiniteRefusalMeansNothingWasWritten() = runTest {
+        val definite = mapOf(
+            SheetError.Forbidden to LogFailure.NO_ACCESS,
+            SheetError.AuthRequired to LogFailure.SIGN_IN_NEEDED,
+            SheetError.NotFound to LogFailure.SHEET_NOT_FOUND,
+            SheetError.Http(400, "bad request") to LogFailure.WRITE_FAILED,
+        )
+        for ((error, failure) in definite) {
+            val sheet = FakeSheetsApi.withRows(a)
+            sheet.failAppendBeforeWriting = error
+            assertEquals(LogResult.Failed(failure), first(sheet, listOf(plate)))
+        }
 
-        val dropped = FakeSheetsApi.withRows(a)
-        dropped.dropAppends = true
-        assertEquals(false, (first(dropped, listOf(plate)) as LogResult.Failed).mayHaveLanded)
+        val unsure = listOf(SheetError.NoNetwork, SheetError.Http(503, "unavailable"))
+        for (error in unsure) {
+            val sheet = FakeSheetsApi.withRows(a)
+            sheet.failAppendBeforeWriting = error
+            assertEquals(LogResult.Failed(LogFailure.WRITE_FAILED, mayHaveLanded = true), first(sheet, listOf(plate)))
+        }
 
         val unreachable = FakeSheetsApi.withRows(a)
         unreachable.failRead = SheetError.NoNetwork
-        assertEquals(false, (first(unreachable, listOf(plate)) as LogResult.Failed).mayHaveLanded)
+        assertEquals(LogResult.Failed(LogFailure.NO_NETWORK), first(unreachable, listOf(plate)))
+    }
+
+    @Test
+    fun anAcknowledgedWriteIsNeverSentAgain() = runTest {
+        val missing = FakeSheetsApi.withRows(a)
+        val result = SheetLogger(missing).log("ID", listOf(plate), baseline = 2, acknowledged = true) { baselines += it }
+        assertEquals(LogResult.Failed(LogFailure.NOT_VERIFIED, mayHaveLanded = true, acknowledged = true), result)
+        assertEquals(0, missing.appendCalls)
+
+        val present = FakeSheetsApi.withRows(a, plate)
+        val found = SheetLogger(present).log("ID", listOf(plate), baseline = 2, acknowledged = true) { baselines += it }
+        assertTrue(found is LogResult.Logged)
+        assertEquals(0, present.appendCalls)
+    }
+
+    @Test
+    fun rowsThatLandLowerThanExpectedAreStillFound() = runTest {
+        val sheet = FakeSheetsApi.withRows(a)
+        sheet.appendGap = 2
+
+        assertTrue(first(sheet, listOf(plate, whey)) is LogResult.Logged)
+        assertEquals(cells(plate), sheet.logValues()[4])
+    }
+
+    @Test
+    fun aRetryFindsRowsThatLandedLowerAndDoesNotWriteAgain() = runTest {
+        val sheet = FakeSheetsApi.withRows(a)
+        sheet.appendGap = 2
+        sheet.scriptedReadFailures += listOf(null, SheetError.NoNetwork)
+
+        assertEquals(LogResult.Failed(LogFailure.NO_NETWORK, mayHaveLanded = true, acknowledged = true), first(sheet, listOf(plate)))
+        val result = retry(sheet, listOf(plate), baseline = baselines.single())
+
+        assertTrue(result is LogResult.Logged)
+        assertEquals(1, sheet.appendCalls)
+        assertEquals(1, count(sheet, plate))
     }
 
     @Test

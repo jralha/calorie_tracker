@@ -128,6 +128,13 @@
     <string name="refs_problem_blank_name">A reference needs a name.</string>
     <string name="refs_problem_empty">There is nothing to save.</string>
 
+    <!-- Meals approved but not confirmed in the sheet -->
+    <string name="unsettled_title">Not in the sheet yet</string>
+    <string name="unsettled_text">A meal you approved has not been confirmed in the sheet. Open it and try again.</string>
+    <string name="action_open">Open</string>
+    <string name="card_dismiss">Dismiss</string>
+    <string name="recurring_delete_unsettled">It holds a meal that has not been confirmed in the sheet.</string>
+
     <!-- Settings: Gemini -->
     <string name="settings_key_title">Gemini key</string>
     <string name="settings_key_label">Gemini API key</string>

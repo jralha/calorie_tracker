@@ -3,6 +3,7 @@ package app.calorielog.ui.start
 import app.calorielog.chat.ConversationStore
 import app.calorielog.chat.ProposalEntry
 import app.calorielog.chat.ProposalState
+import app.calorielog.chat.UnsettledConversation
 import app.calorielog.chat.UserEntry
 import app.calorielog.core.Cell
 import app.calorielog.core.LogRow
@@ -146,6 +147,35 @@ class StartViewModelTest {
 
         assertEquals(LogFailure.NO_NETWORK, viewModel.state.value.failure)
         assertEquals(Totals(120.0, 20.0), viewModel.state.value.totals)
+    }
+
+    @Test
+    fun showsMealsThatHaveNotReachedTheSheet() {
+        val saved = conversations.createSaved("Nakayoshi", now)
+        conversations.save(saved.copy(entries = listOf(ProposalEntry("p1", now, listOf(whey), ProposalState.FAILED))))
+        val viewModel = viewModel()
+
+        viewModel.onShown()
+
+        assertEquals(listOf(UnsettledConversation(saved.id, "Nakayoshi", "30g whey")), viewModel.state.value.unsettled)
+    }
+
+    @Test
+    fun oneOffKeepsATemporaryChatWhoseMealHasNotReachedTheSheet() {
+        val old = now.minus(Duration.ofHours(5))
+        val chat = conversations.newTemporary(old)
+        conversations.save(chat.copy(entries = listOf(UserEntry("u1", old, "600g"), ProposalEntry("p1", old, listOf(whey), ProposalState.FAILED))))
+        val viewModel = viewModel()
+        viewModel.onShown()
+        assertEquals(ConversationStore.TEMPORARY_ID, viewModel.state.value.unsettled.single().id)
+
+        viewModel.startOneOff()
+        viewModel.onShown()
+
+        assertTrue(conversations.temporary()!!.entries.isEmpty())
+        val kept = viewModel.state.value.unsettled.single()
+        assertEquals("30g whey", kept.name)
+        assertEquals(ProposalState.FAILED, (conversations.load(kept.id)!!.entries.last() as ProposalEntry).state)
     }
 
     @Test

@@ -128,6 +128,13 @@
     <string name="refs_problem_blank_name">Uma referência precisa de um nome.</string>
     <string name="refs_problem_empty">Não há nada para salvar.</string>
 
+    <!-- Meals approved but not confirmed in the sheet -->
+    <string name="unsettled_title">Ainda não está na planilha</string>
+    <string name="unsettled_text">Uma refeição que você aprovou não foi confirmada na planilha. Abra e tente de novo.</string>
+    <string name="action_open">Abrir</string>
+    <string name="card_dismiss">Descartar</string>
+    <string name="recurring_delete_unsettled">Ela contém uma refeição que não foi confirmada na planilha.</string>
+
     <!-- Settings: Gemini -->
     <string name="settings_key_title">Chave do Gemini</string>
     <string name="settings_key_label">Chave da API do Gemini</string>

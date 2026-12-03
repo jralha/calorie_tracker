@@ -7,6 +7,7 @@ import app.calorielog.sheets.LogFailure
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -170,6 +171,85 @@ class ConversationStoreTest {
         } catch (e: IllegalArgumentException) {
             // expected
         }
+    }
+
+    @Test
+    fun updateChangesTheStoredCopy() {
+        val saved = store.createSaved("Madero", t0)
+
+        val updated = store.update(saved.id) { it.copy(pendingNotes = listOf("note")) }
+
+        assertEquals(listOf("note"), updated!!.pendingNotes)
+        assertEquals(updated, store.load(saved.id))
+        assertNull(store.update("nope") { it })
+    }
+
+    @Test
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun everyChangeIsAnnounced() = kotlinx.coroutines.test.runTest {
+        val seen = mutableListOf<String>()
+        val collector = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { store.changes.collect { seen += it } }
+
+        val saved = store.createSaved("Madero", t0)
+        store.update(saved.id) { it.copy(name = "Madero 2") }
+        store.newTemporary(t0)
+
+        assertEquals(listOf(saved.id, saved.id, ConversationStore.TEMPORARY_ID), seen)
+        collector.cancel()
+    }
+
+    @Test
+    fun aTemporaryChatWithAnUnsettledCardIsKeptNotDiscarded() {
+        for (state in listOf(ProposalState.FAILED, ProposalState.LOGGING)) {
+            val temporary = store.newTemporary(t0)
+            store.save(temporary.copy(entries = listOf(ProposalEntry("p1", t0, listOf(plate), state, baseline = 4))))
+
+            val fresh = store.newTemporary(t0.plusSeconds(60))
+
+            assertTrue(fresh.entries.isEmpty())
+            val kept = store.listSaved().single()
+            assertEquals("prato 600g", kept.name)
+            assertTrue(kept.hasUnsettledCard)
+            assertEquals(state, (store.load(kept.id)!!.entries.single() as ProposalEntry).state)
+            store.delete(kept.id)
+        }
+    }
+
+    @Test
+    fun aSettledTemporaryChatIsStillDiscarded() {
+        val temporary = store.newTemporary(t0)
+        store.save(
+            temporary.copy(
+                entries = listOf(
+                    ProposalEntry("p1", t0, listOf(plate), ProposalState.LOGGED),
+                    ProposalEntry("p2", t0, listOf(plate), ProposalState.DRAFT),
+                ),
+            ),
+        )
+
+        store.newTemporary(t0.plusSeconds(60))
+
+        assertTrue(store.listSaved().isEmpty())
+    }
+
+    @Test
+    fun unsettledListsEveryConversationWithAFailedOrInFlightCard() {
+        val fine = store.createSaved("Fine", t0)
+        store.save(fine.copy(entries = listOf(ProposalEntry("p0", t0, listOf(plate), ProposalState.LOGGED))))
+        val failed = store.createSaved("Nakayoshi", t0)
+        store.save(failed.copy(entries = listOf(ProposalEntry("p1", t0, listOf(plate), ProposalState.FAILED))))
+        val temporary = store.newTemporary(t0)
+        store.save(temporary.copy(entries = listOf(ProposalEntry("p2", t0, listOf(plate.copy(description = "gelato")), ProposalState.LOGGING))))
+
+        assertEquals(
+            setOf(
+                UnsettledConversation(failed.id, "Nakayoshi", "prato 600g"),
+                UnsettledConversation(ConversationStore.TEMPORARY_ID, null, "gelato"),
+            ),
+            store.unsettled().toSet(),
+        )
+        assertFalse(store.listSaved().first { it.id == fine.id }.hasUnsettledCard)
+        assertTrue(store.listSaved().first { it.id == failed.id }.hasUnsettledCard)
     }
 
     @Test

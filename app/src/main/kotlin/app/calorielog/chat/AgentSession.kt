@@ -39,6 +39,7 @@ class AgentSession(
         context: AgentContext,
         text: String,
         images: List<String>,
+        onStarted: (Conversation) -> Unit = {},
     ): SendResult {
         val now = clock.instant()
         val message = UserEntry(newId(), now, text.trim(), images, notes = conversation.pendingNotes)
@@ -47,17 +48,26 @@ class AgentSession(
             pendingNotes = emptyList(),
             updatedAt = now,
         )
+        // The caller stores the owner's message now, so it survives if the reply never arrives.
+        onStarted(started)
         return run(started, message.id, apiKey, model, context)
     }
 
     /** Sends the message that failed last time again, without adding it a second time. */
-    suspend fun retry(conversation: Conversation, apiKey: String, model: String, context: AgentContext): SendResult {
+    suspend fun retry(
+        conversation: Conversation,
+        apiKey: String,
+        model: String,
+        context: AgentContext,
+        onStarted: (Conversation) -> Unit = {},
+    ): SendResult {
         val unsent = conversation.entries.lastOrNull { it is UserEntry } as? UserEntry
         if (unsent == null || !unsent.unsent) return SendResult(conversation)
         val started = conversation.copy(
             entries = conversation.entries.map { if (it.id == unsent.id) unsent.copy(unsent = false) else it },
             updatedAt = clock.instant(),
         )
+        onStarted(started)
         return run(started, unsent.id, apiKey, model, context)
     }
 
@@ -80,6 +90,8 @@ class AgentSession(
             } catch (e: RequestTooLarge) {
                 return failed(started, messageId, SendError.TOO_LARGE)
             }
+            // A reply with neither text nor a call gives the owner nothing and would only clutter the history.
+            if (reply.text.isBlank() && reply.calls.isEmpty()) return failed(started, messageId, SendError.OTHER)
             current = current.plus(ModelEntry(newId(), clock.instant(), reply.text, reply.rawContentJson, reply.sources, reply.calls))
             if (reply.text.isNotBlank()) saidSomething = true
             if (reply.calls.isEmpty()) return SendResult(withSources(current, lookupSources))

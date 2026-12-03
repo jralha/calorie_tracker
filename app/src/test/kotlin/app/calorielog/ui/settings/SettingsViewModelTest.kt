@@ -255,6 +255,19 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun aSheetCheckThatFindsTheSignInExpiredOffersSignInAgain() {
+        settings.update { it.copy(googleAuthorized = true) }
+        val viewModel = viewModel()
+        sheet.failRead = SheetError.AuthRequired
+
+        viewModel.saveSheetLink(link)
+
+        assertEquals(SheetStatus.SIGN_IN_NEEDED, viewModel.state.value.sheetStatus)
+        assertFalse(viewModel.state.value.googleAuthorized)
+        assertFalse(settings.settings.value.googleAuthorized)
+    }
+
+    @Test
     fun aSavedSheetShowsAsSetOnOpen() {
         settings.update { it.copy(spreadsheetId = sheetId) }
         assertEquals(SheetStatus.OK, viewModel().state.value.sheetStatus)

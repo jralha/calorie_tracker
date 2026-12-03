@@ -1,6 +1,7 @@
 package app.calorielog.ui.chat
 
 import app.calorielog.chat.AgentSession
+import app.calorielog.chat.CardWriter
 import app.calorielog.chat.ConversationKind
 import app.calorielog.chat.ConversationStore
 import app.calorielog.chat.Entry
@@ -39,6 +40,7 @@ import app.calorielog.ui.MainDispatcherRule
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.CoroutineScope
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -84,8 +86,12 @@ class ChatViewModelTest {
         AgentSession(gemini, RequestBuilder(files), WebLookup(FakeGeminiApi(), settings), newId, clock)
     }
 
+    private val writer by lazy {
+        CardWriter(conversations, SheetLogger(sheet), settings, logRepository, CoroutineScope(mainDispatcher.dispatcher), clock)
+    }
+
     private fun viewModel(id: String) =
-        ChatViewModel(id, session, SheetLogger(sheet), logRepository, conversations, references, settings, keyVault, clock)
+        ChatViewModel(id, session, writer, logRepository, conversations, references, settings, keyVault, clock)
 
     private fun saved(vararg entries: Entry): String {
         val conversation = conversations.createSaved("Nakayoshi", now)
@@ -473,6 +479,123 @@ class ChatViewModelTest {
         assertNull(viewModel.state.value.sendError)
         assertEquals(2, viewModel.state.value.entries.size)
         assertFalse((viewModel.state.value.entries[0] as UserEntry).unsent)
+    }
+
+    @Test
+    fun aSentMessageIsSavedBeforeTheReplyArrives() {
+        val id = saved()
+        val viewModel = viewModel(id)
+        var storedWhileWaiting: List<Entry>? = null
+        gemini.onGenerate = { storedWhileWaiting = conversations.load(id)!!.entries }
+        gemini.enqueue(FakeGeminiApi.text("Looks like rice."))
+
+        viewModel.send("600g", listOf(byteArrayOf(1)))
+
+        val waiting = storedWhileWaiting!!.single() as UserEntry
+        assertEquals("600g", waiting.text)
+        assertEquals(1, waiting.images.size)
+        assertFalse(waiting.unsent)
+    }
+
+    @Test
+    fun aMessageLeftWithoutAReplyIsOfferedAgainOnOpen() {
+        val id = saved(UserEntry("u1", now, "600g", images = listOf("a.jpg")))
+
+        val viewModel = viewModel(id)
+
+        assertTrue((viewModel.state.value.entries.single() as UserEntry).unsent)
+        assertTrue((conversations.load(id)!!.entries.single() as UserEntry).unsent)
+    }
+
+    @Test
+    fun anAnsweredConversationIsLeftAsItIsOnOpen() {
+        val id = saved(UserEntry("u1", now, "600g"), ModelEntry("m1", now, "ok", """{"role":"model","parts":[{"text":"ok"}]}"""))
+        assertFalse((viewModel(id).state.value.entries.first() as UserEntry).unsent)
+    }
+
+    @Test
+    fun attachedPhotosGoWithTheNextMessage() {
+        val id = saved()
+        val viewModel = viewModel(id)
+        gemini.enqueue(FakeGeminiApi.text("ok"))
+
+        viewModel.attach(listOf(byteArrayOf(1), byteArrayOf(2)))
+        assertEquals(2, viewModel.state.value.attachedCount)
+        viewModel.send("two photos", emptyList())
+
+        assertEquals(2, (viewModel.state.value.entries.first() as UserEntry).images.size)
+        assertEquals(0, viewModel.state.value.attachedCount)
+
+        viewModel.attach(listOf(byteArrayOf(3)))
+        viewModel.clearAttached()
+        assertEquals(0, viewModel.state.value.attachedCount)
+    }
+
+    @Test
+    fun aRefusedSendKeepsTheAttachedPhotos() {
+        val id = saved()
+        keyVault.key = null
+        val viewModel = viewModel(id)
+
+        viewModel.attach(listOf(byteArrayOf(1)))
+        assertFalse(viewModel.send("x", emptyList()))
+
+        assertEquals(1, viewModel.state.value.attachedCount)
+    }
+
+    @Test
+    fun dismissingAFailedCardRetiresIt() {
+        val id = saved(ProposalEntry("card", now, listOf(plate), ProposalState.FAILED, LogFailure.NOT_VERIFIED, baseline = 2, unresolved = true))
+        val viewModel = viewModel(id)
+
+        viewModel.dismiss("card")
+
+        assertEquals(ProposalState.SUPERSEDED, card(viewModel).state)
+        assertEquals(ProposalState.SUPERSEDED, storedCard(id).state)
+        assertEquals(0, sheet.appendCalls)
+    }
+
+    @Test
+    fun onlyAFailedCardCanBeDismissed() {
+        val id = saved(draft())
+        val viewModel = viewModel(id)
+        viewModel.dismiss("card")
+        assertEquals(ProposalState.DRAFT, card(viewModel).state)
+    }
+
+    @Test
+    fun editsOutsideTheRulesAreIgnored() {
+        val id = saved(draft())
+        val viewModel = viewModel(id)
+
+        viewModel.editRow("card", 0, plate.copy(date = today.plusDays(1)))
+        viewModel.editRow("card", 0, plate.copy(date = LocalDate.of(1899, 12, 1)))
+        viewModel.editRow("card", 0, plate.copy(description = "  "))
+        viewModel.editRow("card", 0, plate.copy(kcal = -1.0))
+        viewModel.editRow("card", 0, plate.copy(proteinG = 5000.0))
+
+        assertEquals(listOf(plate), card(viewModel).rows)
+        assertEquals(today, viewModel.state.value.today)
+    }
+
+    @Test
+    fun aCardSettledElsewhereShowsUpOnTheScreen() {
+        val id = saved(draft())
+        val viewModel = viewModel(id)
+
+        writer.submit(id, "card")
+
+        assertEquals(ProposalState.LOGGED, card(viewModel).state)
+    }
+
+    @Test
+    fun aCardLeftInFlightIsSettledWhenTheConversationOpens() {
+        val id = saved(ProposalEntry("card", now, listOf(plate), ProposalState.LOGGING))
+
+        val viewModel = viewModel(id)
+
+        assertEquals(ProposalState.LOGGED, card(viewModel).state)
+        assertEquals(1, timesInSheet(plate))
     }
 }
 

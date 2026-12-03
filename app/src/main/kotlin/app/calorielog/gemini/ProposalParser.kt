@@ -1,6 +1,7 @@
 package app.calorielog.gemini
 
 import app.calorielog.core.LogRow
+import app.calorielog.core.RowRules
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlin.math.roundToLong
@@ -45,6 +46,9 @@ object ProposalParser {
                 null
             } ?: return ParsedProposal.Invalid("$label: date must be a YYYY-MM-DD string.")
             if (date.isAfter(today)) return ParsedProposal.Invalid("$label: date $date is after today, $today.")
+            if (date.isBefore(RowRules.MIN_DATE)) {
+                return ParsedProposal.Invalid("$label: date $date is too far in the past to be a meal in this log.")
+            }
 
             val description = (row["description"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
             if (description.isEmpty()) return ParsedProposal.Invalid("$label: description must not be empty.")

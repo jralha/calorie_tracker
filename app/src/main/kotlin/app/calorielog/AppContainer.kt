@@ -2,6 +2,7 @@ package app.calorielog
 
 import android.content.Context
 import app.calorielog.chat.AgentSession
+import app.calorielog.chat.CardWriter
 import app.calorielog.chat.ConversationStore
 import app.calorielog.chat.FileSource
 import app.calorielog.chat.RefScope
@@ -21,6 +22,9 @@ import app.calorielog.sheets.SheetsApi
 import app.calorielog.sheets.SheetsHttpApi
 import java.time.Clock
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 
 /** Everything the screens need, built once for the app. */
@@ -38,8 +42,11 @@ class AppContainer(context: Context) {
     val references = ReferenceStore(appContext.filesDir, newId)
 
     val sheets: SheetsApi = SheetsHttpApi(http, googleAuth)
-    val sheetLogger = SheetLogger(sheets)
     val logRepository = LogRepository(sheets, settings, clock)
+
+    /** Lives as long as the app, so a write the owner approved is not tied to any one screen. */
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val cardWriter = CardWriter(conversations, SheetLogger(sheets), settings, logRepository, appScope, clock)
 
     val gemini: GeminiApi = GeminiHttpApi(http)
     val webLookup = WebLookup(gemini, settings)

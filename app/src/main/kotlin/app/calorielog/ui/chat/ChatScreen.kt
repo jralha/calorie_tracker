@@ -70,20 +70,23 @@ import kotlinx.coroutines.withContext
 fun ChatScreen(
     state: ChatState,
     loadImage: (String) -> ByteArray?,
-    onSend: (String, List<ByteArray>) -> Boolean,
+    onAttach: (List<ByteArray>) -> Unit,
+    onClearAttached: () -> Unit,
+    onSend: (String) -> Boolean,
     onRetrySend: () -> Unit,
     onEditRow: (String, Int, LogRow) -> Unit,
     onRemoveRow: (String, Int) -> Unit,
     onLogIt: (String) -> Unit,
+    onDismiss: (String) -> Unit,
     onKeep: (String) -> Unit,
     onBack: () -> Unit,
     onReferences: () -> Unit,
     onSettings: () -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf("") }
-    var attached by remember { mutableStateOf(listOf<ByteArray>()) }
     var askForName by rememberSaveable { mutableStateOf(false) }
-    val pickers = rememberPhotoPickers { photos -> attached = attached + photos }
+    // Picked photos are held by the view model, so they survive the screen being rebuilt.
+    val pickers = rememberPhotoPickers { photos -> onAttach(photos) }
     val listState = rememberLazyListState()
 
     // Function results are for the agent, and an empty agent turn has nothing to show.
@@ -134,15 +137,17 @@ fun ChatScreen(
                         is ProposalEntry -> ProposalCard(
                             card = entry,
                             enabled = !state.sending,
+                            today = state.today,
                             onEditRow = { index, row -> onEditRow(entry.id, index, row) },
                             onRemoveRow = { index -> onRemoveRow(entry.id, index) },
                             onLogIt = { onLogIt(entry.id) },
+                            onDismiss = { onDismiss(entry.id) },
                         )
                         is ToolResultEntry -> Unit
                     }
                 }
                 if (state.sending) {
-                    item(key = "pending") { PendingTurn(state.pendingText, state.pendingImages) }
+                    item(key = "pending") { PendingTurn() }
                 }
             }
 
@@ -164,10 +169,10 @@ fun ChatScreen(
             }
 
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (attached.isNotEmpty()) {
+                if (state.attachedCount > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.chat_photos_attached, attached.size), style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = { attached = emptyList() }) { Text(stringResource(R.string.action_remove)) }
+                        Text(stringResource(R.string.chat_photos_attached, state.attachedCount), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = onClearAttached) { Text(stringResource(R.string.action_remove)) }
                     }
                 }
                 OutlinedTextField(
@@ -182,13 +187,8 @@ fun ChatScreen(
                     TextButton(onClick = pickers.openGallery) { Text(stringResource(R.string.chat_gallery)) }
                     Spacer(Modifier.weight(1f))
                     Button(
-                        onClick = {
-                            if (onSend(text, attached)) {
-                                text = ""
-                                attached = emptyList()
-                            }
-                        },
-                        enabled = !state.sending && (text.isNotBlank() || attached.isNotEmpty()),
+                        onClick = { if (onSend(text)) text = "" },
+                        enabled = !state.sending && (text.isNotBlank() || state.attachedCount > 0),
                     ) { Text(stringResource(R.string.chat_send)) }
                 }
             }
@@ -283,24 +283,12 @@ private fun AgentBubble(entry: ModelEntry) {
     }
 }
 
-/** Shown while the agent is replying: what the owner just sent, and a progress note. */
+/** Shown while the agent is replying. The owner's own message is already in the list above. */
 @Composable
-private fun PendingTurn(text: String?, images: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!text.isNullOrBlank() || images > 0) {
-            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(max = 300.dp)) {
-                    Column(modifier = Modifier.padding(8.dp)) {
-                        if (images > 0) Text(stringResource(R.string.chat_photos_attached, images), style = MaterialTheme.typography.bodySmall)
-                        if (!text.isNullOrBlank()) Text(text)
-                    }
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            Text(stringResource(R.string.chat_thinking), style = MaterialTheme.typography.bodyMedium)
-        }
+private fun PendingTurn() {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+        Text(stringResource(R.string.chat_thinking), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

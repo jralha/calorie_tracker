@@ -120,7 +120,14 @@ fun RecurringScreen(
         AlertDialog(
             onDismissRequest = { deletingId = null },
             title = { Text(stringResource(R.string.recurring_delete_title)) },
-            text = { Text(stringResource(R.string.recurring_delete_text)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.recurring_delete_text))
+                    if (items.firstOrNull { it.id == id }?.hasUnsettledCard == true) {
+                        Text(stringResource(R.string.recurring_delete_unsettled), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(
                     onClick = {

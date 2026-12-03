@@ -151,14 +151,26 @@ class WebLookupTest {
     }
 
     @Test
-    fun aRouteThatPassesTheProbeButKeepsRefusingIsSwitchedOff() = runTest {
+    fun aRouteThatStillPassesTheProbeIsKept() = runTest {
         store.route = LookupRoute.MAIN_MODEL
-        gemini.enqueue(GeminiError.NoAccess)
+        gemini.enqueue(GeminiError.Blocked)
         ok()
 
         assertEquals(LookupResult.Unavailable, lookup.lookup("K", main, "q"))
-        assertEquals(LookupRoute.NONE, store.route)
+        assertEquals(LookupRoute.MAIN_MODEL, store.route)
         assertEquals(2, gemini.requests.size)
+    }
+
+    @Test
+    fun aRetryOnTheNewRouteThatFailsKeepsThatRoute() = runTest {
+        store.route = LookupRoute.MAIN_MODEL
+        gemini.enqueue(GeminiError.QuotaExceeded) // the lookup itself
+        gemini.enqueue(GeminiError.QuotaExceeded) // probe on the main model
+        ok() // probe on Flash-Lite
+        gemini.enqueue(GeminiError.Blocked) // the retried lookup is refused for this one question
+
+        assertEquals(LookupResult.Unavailable, lookup.lookup("K", main, "q"))
+        assertEquals(LookupRoute.FLASH_LITE_25, store.route)
     }
 
     @Test

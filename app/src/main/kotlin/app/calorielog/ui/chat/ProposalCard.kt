@@ -2,6 +2,8 @@ package app.calorielog.ui.chat
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,9 +21,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +37,7 @@ import app.calorielog.R
 import app.calorielog.chat.ProposalEntry
 import app.calorielog.chat.ProposalState
 import app.calorielog.core.LogRow
+import app.calorielog.core.RowRules
 import app.calorielog.ui.common.NumberText
 import app.calorielog.ui.common.currentLocale
 import app.calorielog.ui.common.messageRes
@@ -41,13 +45,16 @@ import java.time.LocalDate
 import java.util.Locale
 
 /** A proposal from the agent. Nothing is written until the owner taps "Log it". */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProposalCard(
     card: ProposalEntry,
     enabled: Boolean,
+    today: LocalDate,
     onEditRow: (Int, LogRow) -> Unit,
     onRemoveRow: (Int) -> Unit,
     onLogIt: () -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
@@ -61,8 +68,10 @@ fun ProposalCard(
 
             if (editing && canEdit) {
                 RowEditor(
+                    cardId = card.id,
                     rows = card.rows,
                     locale = locale,
+                    today = today,
                     onApply = { edited ->
                         edited.forEachIndexed { index, row -> if (row != card.rows.getOrNull(index)) onEditRow(index, row) }
                     },
@@ -100,11 +109,12 @@ fun ProposalCard(
                     if (card.unresolved) {
                         Text(stringResource(R.string.card_unresolved), style = MaterialTheme.typography.bodySmall)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = onLogIt, enabled = enabled) { Text(stringResource(R.string.action_try_again)) }
                         if (!card.unresolved) {
                             OutlinedButton(onClick = { editing = true }, enabled = enabled) { Text(stringResource(R.string.card_edit)) }
                         }
+                        TextButton(onClick = onDismiss, enabled = enabled) { Text(stringResource(R.string.card_dismiss)) }
                     }
                 }
                 ProposalState.SUPERSEDED -> Text(stringResource(R.string.card_superseded), style = MaterialTheme.typography.bodySmall)
@@ -127,34 +137,45 @@ private fun RowLine(row: LogRow, locale: Locale) {
 }
 
 private data class RowDraft(val date: String, val description: String, val kcal: String, val protein: String) {
-    val parsedDate: LocalDate? get() = runCatching { LocalDate.parse(date.trim()) }.getOrNull()
-    val parsedKcal: Double? get() = DecimalInput.parse(kcal)
-    val parsedProtein: Double? get() = DecimalInput.parse(protein)
+    fun parsedDate(today: LocalDate): LocalDate? =
+        runCatching { LocalDate.parse(date.trim()) }.getOrNull()?.takeIf { RowRules.dateOk(it, today) }
 
-    fun toRow(): LogRow? {
-        val day = parsedDate ?: return null
-        val text = description.trim().takeIf { it.isNotEmpty() } ?: return null
-        return LogRow(day, text, parsedKcal ?: return null, parsedProtein ?: return null)
+    val parsedKcal: Double? get() = DecimalInput.parse(kcal)?.takeIf { it <= RowRules.MAX_KCAL }
+    val parsedProtein: Double? get() = DecimalInput.parse(protein)?.takeIf { it <= RowRules.MAX_PROTEIN_G }
+    val descriptionOk: Boolean get() = description.isNotBlank() && description.trim().length <= RowRules.MAX_DESCRIPTION_LENGTH
+
+    fun toRow(today: LocalDate): LogRow? {
+        val day = parsedDate(today) ?: return null
+        if (!descriptionOk) return null
+        return LogRow(day, description.trim(), parsedKcal ?: return null, parsedProtein ?: return null)
     }
 }
+
+/** Keeps what the owner has typed through a rotation, and while the card is scrolled out of view. */
+private val draftsSaver = listSaver<SnapshotStateList<RowDraft>, String>(
+    save = { drafts -> drafts.flatMap { listOf(it.date, it.description, it.kcal, it.protein) } },
+    restore = { saved -> saved.chunked(4).map { RowDraft(it[0], it[1], it[2], it[3]) }.toMutableStateList() },
+)
 
 /** Edit fields for every row. A field that cannot be read is marked, and "Done" waits until all can. */
 @Composable
 private fun RowEditor(
+    cardId: String,
     rows: List<LogRow>,
     locale: Locale,
+    today: LocalDate,
     onApply: (List<LogRow>) -> Unit,
     onDone: () -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    val drafts = remember(rows) {
+    val drafts = rememberSaveable(cardId, rows, saver = draftsSaver) {
         rows.map {
             RowDraft(it.date.toString(), it.description, NumberText.editable(it.kcal, locale), NumberText.editable(it.proteinG, locale))
         }.toMutableStateList()
     }
 
     fun applyIfValid(): Boolean {
-        val parsed = drafts.map { it.toRow() }
+        val parsed = drafts.map { it.toRow(today) }
         if (parsed.any { it == null }) return false
         onApply(parsed.filterNotNull())
         return true
@@ -166,7 +187,7 @@ private fun RowEditor(
             value = draft.description,
             onValueChange = { drafts[index] = draft.copy(description = it) },
             label = { Text(stringResource(R.string.field_description)) },
-            isError = draft.description.isBlank(),
+            isError = !draft.descriptionOk,
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -193,7 +214,7 @@ private fun RowEditor(
             value = draft.date,
             onValueChange = { drafts[index] = draft.copy(date = it) },
             label = { Text(stringResource(R.string.field_date)) },
-            isError = draft.parsedDate == null,
+            isError = draft.parsedDate(today) == null,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

@@ -72,7 +72,10 @@ class RequestBuilder(private val files: FileSource) {
 
         val turns = mutableListOf<Turn>()
         for ((range, withImages) in kept) {
-            val sent = entries.subList(range.first, range.last + 1).filter { it !is ProposalEntry }
+            // Cards are never sent, and neither is a model turn that said and called nothing.
+            val sent = entries.subList(range.first, range.last + 1).filter {
+                it !is ProposalEntry && !(it is ModelEntry && it.text.isBlank() && it.calls.isEmpty())
+            }
             sent.forEachIndexed { index, entry ->
                 when (entry) {
                     is UserEntry -> userTurn(conversation.id, entry, withImages)?.let { turns += it }

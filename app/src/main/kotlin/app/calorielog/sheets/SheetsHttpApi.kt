@@ -37,7 +37,13 @@ class SheetsHttpApi(
     private val tokens: TokenProvider,
     private val baseUrl: HttpUrl = "https://sheets.googleapis.com/".toHttpUrl(),
 ) : SheetsApi {
-    private val client = client.newBuilder().callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
+    // OkHttp resends a request by itself after some connection failures. For the append that
+    // could write the rows twice, so it is switched off: every retry here is the app's own decision.
+    internal val client: OkHttpClient = client.newBuilder()
+        .retryOnConnectionFailure(false)
+        .readTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .build()
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun read(spreadsheetId: String): SheetSnapshot {

@@ -18,7 +18,11 @@ class FakeGeminiApi : GeminiApi {
         queue += error
     }
 
+    /** Runs when a request arrives, before the reply is given. */
+    var onGenerate: (() -> Unit)? = null
+
     override suspend fun generate(apiKey: String, request: GenerateRequest): ModelReply {
+        onGenerate?.invoke()
         requests += request
         keys += apiKey
         return when (val next = queue.removeFirstOrNull() ?: error("FakeGeminiApi: no reply queued for request ${requests.size}")) {

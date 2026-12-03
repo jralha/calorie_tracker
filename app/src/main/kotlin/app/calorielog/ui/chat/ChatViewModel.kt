@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.calorielog.chat.AgentContext
 import app.calorielog.chat.AgentSession
+import app.calorielog.chat.CardWriter
 import app.calorielog.chat.Conversation
 import app.calorielog.chat.ConversationKind
 import app.calorielog.chat.ConversationStore
@@ -14,8 +15,9 @@ import app.calorielog.chat.RefScope
 import app.calorielog.chat.ReferenceStore
 import app.calorielog.chat.SendError
 import app.calorielog.chat.SendResult
-import app.calorielog.core.HistoryDigest
+import app.calorielog.chat.UserEntry
 import app.calorielog.core.LogRow
+import app.calorielog.core.RowRules
 import app.calorielog.core.Targets
 import app.calorielog.core.Totals
 import app.calorielog.gemini.LookupRoute
@@ -23,11 +25,9 @@ import app.calorielog.settings.KeyVault
 import app.calorielog.settings.SettingsStore
 import app.calorielog.settings.SetupItem
 import app.calorielog.settings.missingSetup
-import app.calorielog.sheets.LogFailure
 import app.calorielog.sheets.LogRepository
-import app.calorielog.sheets.LogResult
-import app.calorielog.sheets.SheetLogger
 import java.time.Clock
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -40,25 +40,28 @@ data class ChatState(
     val isTemporary: Boolean = true,
     val entries: List<Entry> = emptyList(),
     val sending: Boolean = false,
-    val pendingText: String? = null,
-    val pendingImages: Int = 0,
+    val attachedCount: Int = 0,
     val sendError: SendError? = null,
     val missing: List<SetupItem> = emptyList(),
     val totals: Totals? = null,
     val targets: Targets? = null,
+    val today: LocalDate,
 )
 
 /**
- * One conversation: talking to the agent, and logging approved cards.
+ * One conversation: talking to the agent, and asking for approved cards to be logged.
  *
- * Only one thing runs at a time. While the agent is replying, cards cannot be edited or logged,
- * and while a card is being written, no message is sent. That keeps every change to the stored
- * conversation in order.
+ * The stored conversation is the truth. This class changes it only through the store, and hears
+ * about changes made elsewhere, such as the [CardWriter] settling a card. Writing to the sheet is
+ * the writer's job, so it carries on if the owner leaves this screen.
+ *
+ * Only one thing runs at a time here: no message is sent while a card is being written, and
+ * cards cannot be edited or logged while the agent is replying.
  */
 class ChatViewModel(
     conversationId: String,
     private val session: AgentSession,
-    private val logger: SheetLogger,
+    private val writer: CardWriter,
     private val logRepository: LogRepository,
     private val conversations: ConversationStore,
     private val references: ReferenceStore,
@@ -70,37 +73,56 @@ class ChatViewModel(
     private var conversation: Conversation? = conversations.load(conversationId)
         ?: if (conversationId == ConversationStore.TEMPORARY_ID) conversations.newTemporary(clock.instant()) else null
 
-    private val _state = MutableStateFlow(
-        conversation?.let {
-            ChatState(conversationId = it.id, name = it.name, isTemporary = it.kind == ConversationKind.TEMPORARY, entries = it.entries)
-        } ?: ChatState(exists = false, conversationId = conversationId),
-    )
+    /** Photos picked for the next message. Kept here so they survive the screen being rebuilt. */
+    private var attached: List<ByteArray> = emptyList()
+
+    private val _state = MutableStateFlow(ChatState(exists = conversation != null, conversationId = conversationId, today = logRepository.today()))
     val state: StateFlow<ChatState> = _state
 
     init {
-        viewModelScope.launch {
-            logRepository.state.collect { log -> _state.update { it.copy(totals = log.totals, targets = log.snapshot?.targets) } }
-        }
+        conversation?.let(::publish)
         if (conversation != null) {
+            // A message with no reply after it means the app stopped while waiting. Offer it again.
+            val last = conversation?.entries?.lastOrNull()
+            if (last is UserEntry && !last.unsent) {
+                change { it.copy(entries = it.entries.dropLast(1) + last.copy(unsent = true)) }
+            }
+            viewModelScope.launch {
+                conversations.changes.collect { changedId ->
+                    if (changedId == this@ChatViewModel.conversationId) conversations.load(changedId)?.let(::publish)
+                }
+            }
             refreshLogIfNeeded()
             // A card still marked as being written means the app stopped mid-write. Settle it now.
-            cards().filter { it.state == ProposalState.LOGGING }.forEach { card ->
-                viewModelScope.launch { performLog(card.id) }
-            }
+            writer.resumeInterrupted()
+        }
+        viewModelScope.launch {
+            logRepository.state.collect { log -> _state.update { it.copy(totals = log.totals, targets = log.snapshot?.targets) } }
         }
     }
 
     /** Call when the screen comes back to the front, for example after a visit to Settings. */
     fun onShown() {
-        _state.update { it.copy(missing = emptyList()) }
+        _state.update { it.copy(missing = emptyList(), today = logRepository.today()) }
         refreshLogIfNeeded()
     }
 
+    fun attach(photos: List<ByteArray>) {
+        attached = attached + photos
+        _state.update { it.copy(attachedCount = attached.size) }
+    }
+
+    fun clearAttached() {
+        attached = emptyList()
+        _state.update { it.copy(attachedCount = 0) }
+    }
+
     /** Returns true when the message was accepted, so the screen knows it can clear the input. */
-    fun send(text: String, images: List<ByteArray>): Boolean {
+    fun send(text: String, images: List<ByteArray> = emptyList()): Boolean {
         val current = conversation ?: return false
         if (isBusy()) return false
-        if (text.isBlank() && images.isEmpty()) return false
+        val photos = attached + images
+        if (text.isBlank() && photos.isEmpty()) return false
         val missing = missingSetup(settings.settings.value, keyVault)
         if (missing.isNotEmpty()) {
             _state.update { it.copy(missing = missing) }
@@ -109,13 +131,12 @@ class ChatViewModel(
         val apiKey = keyVault.apiKey() ?: return false
         val model = settings.settings.value.model ?: return false
 
-        val names = images.map { conversations.addImage(current.id, it, "jpg") }
-        _state.update {
-            it.copy(sending = true, sendError = null, missing = emptyList(), pendingText = text.trim(), pendingImages = images.size)
-        }
+        val names = photos.map { conversations.addImage(current.id, it, "jpg") }
+        attached = emptyList()
+        _state.update { it.copy(sending = true, sendError = null, missing = emptyList(), attachedCount = 0) }
         viewModelScope.launch {
             if (logRepository.state.value.snapshot == null) logRepository.refresh()
-            apply(session.send(conversation ?: current, apiKey, model, context(), text, names))
+            finish(session.send(conversation ?: current, apiKey, model, context(), text, names, onStarted = ::store))
         }
         return true
     }
@@ -131,19 +152,19 @@ class ChatViewModel(
             return
         }
         _state.update { it.copy(sending = true, sendError = null) }
-        viewModelScope.launch { apply(session.retry(current, apiKey, model, context())) }
+        viewModelScope.launch { finish(session.retry(current, apiKey, model, context(), onStarted = ::store)) }
     }
 
     fun editRow(proposalId: String, index: Int, row: LogRow) {
         val card = editableCard(proposalId) ?: return
-        if (index !in card.rows.indices) return
-        updateCard(proposalId) { it.reopened().copy(rows = it.rows.toMutableList().apply { set(index, row) }) }
+        if (index !in card.rows.indices || !RowRules.isValid(row, logRepository.today())) return
+        changeCard(proposalId) { it.reopened().copy(rows = it.rows.toMutableList().apply { set(index, row) }) }
     }
 
     fun removeRow(proposalId: String, index: Int) {
         val card = editableCard(proposalId) ?: return
         if (index !in card.rows.indices) return
-        updateCard(proposalId) {
+        changeCard(proposalId) {
             if (it.rows.size == 1) {
                 it.copy(state = ProposalState.SUPERSEDED)
             } else {
@@ -152,7 +173,7 @@ class ChatViewModel(
         }
     }
 
-    /** Writes the card to the sheet. This is the only path that writes, and only on the owner's tap. */
+    /** Asks for the card to be written to the sheet. Only the owner's tap reaches this. */
     fun logIt(proposalId: String) {
         val card = cards().firstOrNull { it.id == proposalId } ?: return
         if (_state.value.sending) return
@@ -162,67 +183,58 @@ class ChatViewModel(
             _state.update { it.copy(missing = missing) }
             return
         }
-        // Saved as "being written" before the write starts, so a crash mid-write is noticed on reopening.
-        updateCard(proposalId) { it.copy(state = ProposalState.LOGGING, failure = null) }
-        viewModelScope.launch { performLog(proposalId) }
+        writer.submit(conversationId, proposalId)
+        reload()
+    }
+
+    /** Retires a failed card the owner no longer wants. Nothing is written or removed in the sheet. */
+    fun dismiss(proposalId: String) {
+        if (cards().firstOrNull { it.id == proposalId }?.state != ProposalState.FAILED) return
+        changeCard(proposalId) { if (it.state == ProposalState.FAILED) it.copy(state = ProposalState.SUPERSEDED) else it }
     }
 
     /** Turns the temporary chat into a saved conversation. Returns its new id, or null if it cannot. */
     fun keep(name: String): String? {
         val current = conversation ?: return null
         if (current.kind != ConversationKind.TEMPORARY || name.isBlank() || isBusy()) return null
-        conversations.save(current)
         val kept = conversations.keepTemporary(name, clock.instant())
-        conversation = kept
         conversationId = kept.id
-        _state.update { it.copy(conversationId = kept.id, name = kept.name, isTemporary = false, entries = kept.entries) }
+        publish(kept)
         return kept.id
     }
 
-    private suspend fun performLog(proposalId: String) {
-        val card = cards().firstOrNull { it.id == proposalId } ?: return
-        val spreadsheetId = settings.settings.value.spreadsheetId
-        if (spreadsheetId == null) {
-            updateCard(proposalId) { it.copy(state = ProposalState.FAILED, failure = LogFailure.SHEET_NOT_FOUND, unresolved = it.baseline != null) }
-            return
-        }
-        val result = logger.log(spreadsheetId, card.rows, card.baseline) { baseline ->
-            updateCard(proposalId) { it.copy(baseline = baseline) }
-        }
-        when (result) {
-            is LogResult.Logged -> {
-                mutate { current ->
-                    current.copy(
-                        entries = current.entries.map {
-                            if (it is ProposalEntry && it.id == proposalId) {
-                                it.copy(state = ProposalState.LOGGED, failure = null, unresolved = false)
-                            } else {
-                                it
-                            }
-                        },
-                        pendingNotes = current.pendingNotes + note(card.rows),
-                    )
-                }
-                logRepository.accept(result.snapshot)
-            }
-            is LogResult.Failed -> updateCard(proposalId) {
-                it.copy(state = ProposalState.FAILED, failure = result.reason, unresolved = result.mayHaveLanded)
-            }
+    private fun finish(result: SendResult) {
+        store(result.conversation)
+        _state.update { it.copy(sending = false, sendError = result.error) }
+    }
+
+    private fun store(updated: Conversation) {
+        conversations.save(updated)
+        publish(updated)
+    }
+
+    private fun publish(updated: Conversation) {
+        conversation = updated
+        _state.update {
+            it.copy(
+                conversationId = updated.id,
+                name = updated.name,
+                isTemporary = updated.kind == ConversationKind.TEMPORARY,
+                entries = updated.entries,
+            )
         }
     }
 
-    private fun apply(result: SendResult) {
-        conversation = result.conversation
-        conversations.save(result.conversation)
-        _state.update {
-            it.copy(
-                entries = result.conversation.entries,
-                sending = false,
-                pendingText = null,
-                pendingImages = 0,
-                sendError = result.error,
-            )
-        }
+    private fun reload() {
+        conversations.load(conversationId)?.let(::publish)
+    }
+
+    private fun change(change: (Conversation) -> Conversation) {
+        conversations.update(conversationId) { change(it).copy(updatedAt = clock.instant()) }?.let(::publish)
+    }
+
+    private fun changeCard(proposalId: String, change: (ProposalEntry) -> ProposalEntry) = change { current ->
+        current.copy(entries = current.entries.map { if (it is ProposalEntry && it.id == proposalId) change(it) else it })
     }
 
     private fun context(): AgentContext = AgentContext(
@@ -252,23 +264,5 @@ class ChatViewModel(
     }
 
     private fun ProposalEntry.reopened(): ProposalEntry =
-        if (state == ProposalState.FAILED) copy(state = ProposalState.DRAFT, failure = null, baseline = null) else this
-
-    private fun updateCard(proposalId: String, change: (ProposalEntry) -> ProposalEntry) = mutate { current ->
-        current.copy(entries = current.entries.map { if (it is ProposalEntry && it.id == proposalId) change(it) else it })
-    }
-
-    private fun mutate(change: (Conversation) -> Conversation) {
-        val next = change(conversation ?: return).copy(updatedAt = clock.instant())
-        conversation = next
-        conversations.save(next)
-        _state.update { it.copy(entries = next.entries, name = next.name) }
-    }
-
-    private fun note(rows: List<LogRow>): String {
-        val listed = rows.joinToString("; ") {
-            "${it.date} ${it.description.trim()} (${HistoryDigest.number(it.kcal)} kcal, ${HistoryDigest.number(it.proteinG)} g protein)"
-        }
-        return "The owner logged ${rows.size} row${if (rows.size == 1) "" else "s"}: $listed."
-    }
+        if (state == ProposalState.FAILED) copy(state = ProposalState.DRAFT, failure = null, baseline = null, acknowledged = false) else this
 }

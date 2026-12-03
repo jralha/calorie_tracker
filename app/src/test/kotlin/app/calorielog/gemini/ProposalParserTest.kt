@@ -98,6 +98,13 @@ class ProposalParserTest {
     }
 
     @Test
+    fun rejectsADateFromBeforeTheLogCouldExist() {
+        val reason = invalid(rows(row(date = "1899-12-01")))
+        assertTrue(reason, reason.contains("Row 1") && reason.contains("1899-12-01"))
+        assertTrue(ProposalParser.parse(rows(row(date = "2000-01-01")), today) is ParsedProposal.Ok)
+    }
+
+    @Test
     fun rejectsBadDateFormat() {
         val reason = invalid(rows(row(date = "02/12/2026")))
         assertTrue(reason, reason.contains("Row 1") && reason.contains("date") && reason.contains("YYYY-MM-DD"))

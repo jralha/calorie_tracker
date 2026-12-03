@@ -6,7 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.navigation.NavOptionsBuilder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -47,6 +49,18 @@ object Routes {
 @Composable
 fun AppNavHost(container: AppContainer) {
     val navController = rememberNavController()
+
+    // A second tap that arrives while the first navigation is still under way is ignored, and a
+    // screen is never stacked on top of itself. Two copies of a conversation must not be open at once.
+    fun go(route: String, options: NavOptionsBuilder.() -> Unit = {}) {
+        val current = navController.currentBackStackEntry
+        if (current != null && !current.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        navController.navigate(route) {
+            launchSingleTop = true
+            options()
+        }
+    }
+
     NavHost(navController = navController, startDestination = Routes.START) {
         composable(Routes.START) {
             val viewModel: StartViewModel = viewModel(
@@ -65,11 +79,12 @@ fun AppNavHost(container: AppContainer) {
             }
             StartScreen(
                 state = state,
-                onOneOff = { navController.navigate(Routes.chat(viewModel.startOneOff())) },
-                onRecurring = { navController.navigate(Routes.RECURRING) },
-                onContinue = { navController.navigate(Routes.chat(viewModel.continueLast())) },
-                onGeneralReferences = { navController.navigate(Routes.references(null)) },
-                onSettings = { navController.navigate(Routes.SETTINGS) },
+                onOneOff = { go(Routes.chat(viewModel.startOneOff())) },
+                onRecurring = { go(Routes.RECURRING) },
+                onContinue = { go(Routes.chat(viewModel.continueLast())) },
+                onGeneralReferences = { go(Routes.references(null)) },
+                onOpenConversation = { id -> go(Routes.chat(id)) },
+                onSettings = { go(Routes.SETTINGS) },
             )
         }
         composable(Routes.CHAT) { entry ->
@@ -79,7 +94,7 @@ fun AppNavHost(container: AppContainer) {
                 factory = viewModelFactory {
                     initializer {
                         ChatViewModel(
-                            id, container.agentSession, container.sheetLogger, container.logRepository, container.conversations,
+                            id, container.agentSession, container.cardWriter, container.logRepository, container.conversations,
                             container.references, container.settings, container.keyVault, container.clock,
                         )
                     }
@@ -93,19 +108,22 @@ fun AppNavHost(container: AppContainer) {
             ChatScreen(
                 state = state,
                 loadImage = { name -> runCatching { container.conversations.imageBytes(state.conversationId, name) }.getOrNull() },
-                onSend = viewModel::send,
+                onAttach = viewModel::attach,
+                onClearAttached = viewModel::clearAttached,
+                onSend = { text -> viewModel.send(text) },
                 onRetrySend = viewModel::retrySend,
                 onEditRow = viewModel::editRow,
                 onRemoveRow = viewModel::removeRow,
                 onLogIt = viewModel::logIt,
+                onDismiss = viewModel::dismiss,
                 onKeep = { name ->
                     viewModel.keep(name)?.let { keptId ->
-                        navController.navigate(Routes.chat(keptId)) { popUpTo(Routes.START) }
+                        go(Routes.chat(keptId)) { popUpTo(Routes.START) }
                     }
                 },
                 onBack = { navController.popBackStack(Routes.START, inclusive = false) },
-                onReferences = { navController.navigate(Routes.references(state.conversationId)) },
-                onSettings = { navController.navigate(Routes.SETTINGS) },
+                onReferences = { go(Routes.references(state.conversationId)) },
+                onSettings = { go(Routes.SETTINGS) },
             )
         }
         composable(Routes.RECURRING) {
@@ -119,8 +137,8 @@ fun AppNavHost(container: AppContainer) {
             }
             RecurringScreen(
                 items = items,
-                onOpen = { id -> navController.navigate(Routes.chat(id)) },
-                onCreate = { name -> viewModel.create(name)?.let { id -> navController.navigate(Routes.chat(id)) } },
+                onOpen = { id -> go(Routes.chat(id)) },
+                onCreate = { name -> viewModel.create(name)?.let { id -> go(Routes.chat(id)) } },
                 onRename = { id, name -> viewModel.rename(id, name) },
                 onDelete = viewModel::delete,
                 onBack = { navController.popBackStack() },
@@ -139,12 +157,12 @@ fun AppNavHost(container: AppContainer) {
                 state = state,
                 conversationScope = viewModel.conversationScope,
                 onAddText = viewModel::addText,
-                onAddImages = viewModel::addImages,
-                onAddPdf = viewModel::addPdf,
+                onImagesPicked = viewModel::onImagesPicked,
+                onPdfPicked = viewModel::onPdfPicked,
+                onConfirmPending = viewModel::confirmPending,
+                onCancelPending = viewModel::cancelPending,
                 onRename = viewModel::rename,
                 onReplaceText = viewModel::replaceText,
-                onReplaceImages = viewModel::replaceImages,
-                onReplacePdf = viewModel::replacePdf,
                 onRemove = viewModel::remove,
                 onDismissProblem = viewModel::dismissProblem,
                 onBack = { navController.popBackStack() },

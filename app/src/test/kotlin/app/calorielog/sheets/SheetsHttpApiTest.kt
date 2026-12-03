@@ -192,6 +192,13 @@ class SheetsHttpApiTest {
     }
 
     @Test
+    fun theHttpClientNeverResendsARequestByItself() {
+        // A silent resend of the append after a dropped connection could write the rows twice.
+        assertTrue(OkHttpClient().retryOnConnectionFailure)
+        assertFalse(api.client.retryOnConnectionFailure)
+    }
+
+    @Test
     fun connectionFailureIsNoNetwork() = runTest {
         server.close()
         try {

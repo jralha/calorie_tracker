@@ -39,6 +39,8 @@ class LogRepository(
             accept(api.read(spreadsheetId))
         } catch (e: SheetError) {
             _state.update { it.copy(failure = e.toLogFailure(), loading = false) }
+            // The stored "signed in" flag must not outlive the sign-in itself.
+            if (e == SheetError.AuthRequired) settings.update { it.copy(googleAuthorized = false) }
         }
     }
 

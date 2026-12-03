@@ -224,6 +224,18 @@ class AgentSessionTest {
     }
 
     @Test
+    fun anEmptyReplyLeavesTheMessageUnsent() = runTest {
+        gemini.enqueue(
+            app.calorielog.gemini.ModelReply("", emptyList(), """{"role":"model","parts":[{"text":"","thought":true}]}""", emptyList()),
+        )
+
+        val result = send(conversation())
+
+        assertEquals(SendError.OTHER, result.error)
+        assertTrue((result.conversation.entries.single() as UserEntry).unsent)
+    }
+
+    @Test
     fun retryResendsWithoutDuplicatingTheMessage() = runTest {
         gemini.enqueue(GeminiError.NoNetwork)
         val failed = send(conversation())

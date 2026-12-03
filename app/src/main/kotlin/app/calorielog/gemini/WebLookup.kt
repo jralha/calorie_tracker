@@ -49,16 +49,14 @@ class WebLookup(private val gemini: GeminiApi, private val store: LookupRouteSto
             ask(apiKey, route.model(mainModel), query)
         } catch (e: GeminiError) {
             if (e.isTransient()) return LookupResult.Unavailable
-            // Refused: the key's allowance may have changed, so work the route out again.
+            // Refused: the key's allowance may have changed, so work the route out again. `detect`
+            // saves what it finds. A route that still passes its probe is kept: one refused question
+            // (a blocked answer, a momentary rate limit) must not switch lookup off for good.
             val again = detect(apiKey, mainModel)
-            if (!again.isUsable() || again == route) {
-                if (again != LookupRoute.UNKNOWN) store.route = LookupRoute.NONE
-                return LookupResult.Unavailable
-            }
+            if (!again.isUsable() || again == route) return LookupResult.Unavailable
             try {
                 ask(apiKey, again.model(mainModel), query)
             } catch (e: GeminiError) {
-                if (!e.isTransient()) store.route = LookupRoute.NONE
                 LookupResult.Unavailable
             }
         }

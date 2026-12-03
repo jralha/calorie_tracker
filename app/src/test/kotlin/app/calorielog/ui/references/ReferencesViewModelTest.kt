@@ -160,6 +160,49 @@ class ReferencesViewModelTest {
     }
 
     @Test
+    fun pickedPhotosWaitInTheViewModelForAName() {
+        val viewModel = viewModel(null)
+
+        viewModel.onImagesPicked(RefScope.General, replaceId = null, jpegs = listOf(byteArrayOf(1), byteArrayOf(2)))
+
+        assertEquals(PendingReference(RefScope.General, ReferenceKind.IMAGES), viewModel.state.value.awaitingName)
+        assertTrue(viewModel.state.value.general.isEmpty())
+
+        viewModel.confirmPending("Label")
+
+        assertNull(viewModel.state.value.awaitingName)
+        val stored = viewModel.state.value.general.single()
+        assertEquals("Label", stored.name)
+        assertEquals(2, stored.files.size)
+    }
+
+    @Test
+    fun aPickedPdfWaitsForANameAndCanBeCancelled() {
+        val viewModel = viewModel(null)
+
+        viewModel.onPdfPicked(RefScope.General, replaceId = null, bytes = byteArrayOf(7))
+        assertEquals(PendingReference(RefScope.General, ReferenceKind.PDF), viewModel.state.value.awaitingName)
+        viewModel.cancelPending()
+
+        assertNull(viewModel.state.value.awaitingName)
+        viewModel.confirmPending("Too late")
+        assertTrue(viewModel.state.value.general.isEmpty())
+    }
+
+    @Test
+    fun filesPickedAsAReplacementAreAppliedAtOnce() {
+        val viewModel = viewModel(null)
+        viewModel.addPdf(RefScope.General, "Menu", byteArrayOf(1))
+        val id = viewModel.state.value.general.single().id
+
+        viewModel.onPdfPicked(RefScope.General, replaceId = id, bytes = byteArrayOf(2, 2))
+
+        assertNull(viewModel.state.value.awaitingName)
+        val after = viewModel.state.value.general.single()
+        assertArrayEquals(byteArrayOf(2, 2), references.fileBytes(RefScope.General, after.files.single().fileName))
+    }
+
+    @Test
     fun replacingPhotosWithOversizeOnesKeepsTheOldAndReportsIt() {
         val viewModel = viewModel(null)
         viewModel.addImages(RefScope.General, "Label", listOf(byteArrayOf(1)))

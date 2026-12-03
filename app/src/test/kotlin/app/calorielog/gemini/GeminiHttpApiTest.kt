@@ -216,6 +216,29 @@ class GeminiHttpApiTest {
     }
 
     @Test
+    fun aSlowReplyIsNotCutOffByAShortReadTimeout() = runTest {
+        val impatient = OkHttpClient.Builder().readTimeout(200, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+        val slowApi = GeminiHttpApi(impatient, server.url("/"))
+        server.enqueue(
+            MockResponse.Builder().code(200).body(okReply).headersDelay(800, java.util.concurrent.TimeUnit.MILLISECONDS).build(),
+        )
+
+        val reply = slowApi.generate("K", GenerateRequest("m", "", listOf(Turn.User(listOf(Part.Text("hi"))))))
+
+        assertEquals("ok", reply.text)
+    }
+
+    @Test
+    fun aReplyWithNoPartsIsAnError() = runTest {
+        server.enqueue(json(200, """{"candidates":[{"content":{"role":"model"},"finishReason":"MALFORMED_FUNCTION_CALL"}]}"""))
+        val malformed = failure() as GeminiError.Other
+        assertTrue(malformed.detail, malformed.detail.contains("MALFORMED_FUNCTION_CALL"))
+
+        server.enqueue(json(200, """{"candidates":[{"content":{"role":"model","parts":[]},"finishReason":"STOP"}]}"""))
+        assertTrue(failure() is GeminiError.Other)
+    }
+
+    @Test
     fun deadServerIsNoNetwork() = runTest {
         server.close()
         assertEquals(GeminiError.NoNetwork, failure())

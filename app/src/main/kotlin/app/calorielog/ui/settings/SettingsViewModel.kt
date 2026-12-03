@@ -152,7 +152,11 @@ class SettingsViewModel(
                 }
             } catch (e: SheetError) {
                 when (e) {
-                    SheetError.AuthRequired -> SheetStatus.SIGN_IN_NEEDED
+                    SheetError.AuthRequired -> {
+                        // Offer "Sign in" again instead of still claiming to be signed in.
+                        settings.update { it.copy(googleAuthorized = false) }
+                        SheetStatus.SIGN_IN_NEEDED
+                    }
                     SheetError.NotFound -> SheetStatus.NOT_FOUND
                     SheetError.Forbidden -> SheetStatus.NO_ACCESS
                     SheetError.NoNetwork -> SheetStatus.NO_NETWORK

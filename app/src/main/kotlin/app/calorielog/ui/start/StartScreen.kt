@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
@@ -35,6 +36,7 @@ fun StartScreen(
     onRecurring: () -> Unit,
     onContinue: () -> Unit,
     onGeneralReferences: () -> Unit,
+    onOpenConversation: (String) -> Unit,
     onSettings: () -> Unit,
 ) {
     val locale = currentLocale()
@@ -65,6 +67,36 @@ fun StartScreen(
                 Text(stringResource(it.messageRes()), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
             SetupNotice(state.missing, onSettings)
+
+            // A meal the owner approved that is not known to be in the sheet stays here, however
+            // old it is, until it is logged or dismissed.
+            if (state.unsettled.isNotEmpty()) {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.unsettled_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text(stringResource(R.string.unsettled_text), style = MaterialTheme.typography.bodyMedium)
+                        state.unsettled.forEach { item ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    listOfNotNull(item.name ?: stringResource(R.string.chat_temporary), item.description.takeIf { it.isNotBlank() })
+                                        .distinct().joinToString(" · "),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { onOpenConversation(item.id) }) { Text(stringResource(R.string.action_open)) }
+                            }
+                        }
+                    }
+                }
+            }
 
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.start_question), style = MaterialTheme.typography.titleMedium)

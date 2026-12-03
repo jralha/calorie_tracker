@@ -43,14 +43,18 @@ import app.calorielog.ui.media.rememberPhotoPickers
 private sealed interface Step {
     data class NewText(val scope: RefScope) : Step
     data class EditText(val scope: RefScope, val reference: Reference) : Step
-    class NamePhotos(val scope: RefScope, val photos: List<ByteArray>) : Step
-    class NamePdf(val scope: RefScope, val bytes: ByteArray) : Step
     data class Rename(val scope: RefScope, val reference: Reference) : Step
     data class Remove(val scope: RefScope, val reference: Reference) : Step
 }
 
-/** Where picked files should go: a new reference in a scope, or a replacement for an existing one. */
-private data class PickTarget(val scope: RefScope, val replaceId: String? = null)
+private const val GENERAL_KEY = "general"
+
+private fun RefScope.key(): String = when (this) {
+    RefScope.General -> GENERAL_KEY
+    is RefScope.Of -> conversationId
+}
+
+private fun scopeFrom(key: String): RefScope = if (key == GENERAL_KEY) RefScope.General else RefScope.Of(key)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,30 +62,33 @@ fun ReferencesScreen(
     state: ReferencesState,
     conversationScope: RefScope?,
     onAddText: (RefScope, String, String) -> Unit,
-    onAddImages: (RefScope, String, List<ByteArray>) -> Unit,
-    onAddPdf: (RefScope, String, ByteArray) -> Unit,
+    onImagesPicked: (RefScope, String?, List<ByteArray>) -> Unit,
+    onPdfPicked: (RefScope, String?, ByteArray) -> Unit,
+    onConfirmPending: (String) -> Unit,
+    onCancelPending: () -> Unit,
     onRename: (RefScope, String, String) -> Unit,
     onReplaceText: (RefScope, String, String) -> Unit,
-    onReplaceImages: (RefScope, String, List<ByteArray>) -> Unit,
-    onReplacePdf: (RefScope, String, ByteArray) -> Unit,
     onRemove: (RefScope, String) -> Unit,
     onDismissProblem: () -> Unit,
     onBack: () -> Unit,
 ) {
     var step by remember { mutableStateOf<Step?>(null) }
-    var target by remember { mutableStateOf<PickTarget?>(null) }
+
+    // Where picked files should go. Saved across the screen being rebuilt, which happens when the
+    // camera returns in another orientation; the files themselves wait in the view model.
+    var targetScope by rememberSaveable { mutableStateOf<String?>(null) }
+    var targetReplaceId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun aim(scope: RefScope, replaceId: String? = null) {
+        targetScope = scope.key()
+        targetReplaceId = replaceId
+    }
 
     val photoPickers = rememberPhotoPickers(maxPhotos = ReferenceStore.MAX_IMAGES) { photos ->
-        val picked = target
-        if (picked != null && photos.isNotEmpty()) {
-            if (picked.replaceId != null) onReplaceImages(picked.scope, picked.replaceId, photos) else step = Step.NamePhotos(picked.scope, photos)
-        }
+        targetScope?.let { onImagesPicked(scopeFrom(it), targetReplaceId, photos) }
     }
     val openPdfPicker = rememberPdfPicker { bytes ->
-        val picked = target
-        if (picked != null) {
-            if (picked.replaceId != null) onReplacePdf(picked.scope, picked.replaceId, bytes) else step = Step.NamePdf(picked.scope, bytes)
-        }
+        targetScope?.let { onPdfPicked(scopeFrom(it), targetReplaceId, bytes) }
     }
 
     Scaffold(
@@ -99,15 +106,15 @@ fun ReferencesScreen(
             val sectionActions = SectionActions(
                 onAddText = { scope -> step = Step.NewText(scope) },
                 onCamera = { scope ->
-                    target = PickTarget(scope)
+                    aim(scope)
                     photoPickers.openCamera()
                 },
                 onGallery = { scope ->
-                    target = PickTarget(scope)
+                    aim(scope)
                     photoPickers.openGallery()
                 },
                 onPdf = { scope ->
-                    target = PickTarget(scope)
+                    aim(scope)
                     openPdfPicker()
                 },
                 onRename = { scope, reference -> step = Step.Rename(scope, reference) },
@@ -115,11 +122,11 @@ fun ReferencesScreen(
                     when (reference.kind) {
                         ReferenceKind.TEXT -> step = Step.EditText(scope, reference)
                         ReferenceKind.IMAGES -> {
-                            target = PickTarget(scope, reference.id)
+                            aim(scope, reference.id)
                             photoPickers.openGallery()
                         }
                         ReferenceKind.PDF -> {
-                            target = PickTarget(scope, reference.id)
+                            aim(scope, reference.id)
                             openPdfPicker()
                         }
                     }
@@ -165,24 +172,6 @@ fun ReferencesScreen(
             },
             onDismiss = { step = null },
         )
-        is Step.NamePhotos -> NameDialog(
-            title = stringResource(R.string.refs_name_title),
-            initial = "",
-            onConfirm = { name ->
-                step = null
-                onAddImages(current.scope, name, current.photos)
-            },
-            onDismiss = { step = null },
-        )
-        is Step.NamePdf -> NameDialog(
-            title = stringResource(R.string.refs_name_title),
-            initial = "",
-            onConfirm = { name ->
-                step = null
-                onAddPdf(current.scope, name, current.bytes)
-            },
-            onDismiss = { step = null },
-        )
         is Step.Rename -> NameDialog(
             title = stringResource(R.string.refs_rename_title),
             initial = current.reference.name,
@@ -207,6 +196,16 @@ fun ReferencesScreen(
             dismissButton = { TextButton(onClick = { step = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
         null -> Unit
+    }
+
+    // Photos or a PDF have been picked for a new reference; only its name is missing.
+    if (state.awaitingName != null) {
+        NameDialog(
+            title = stringResource(R.string.refs_name_title),
+            initial = "",
+            onConfirm = onConfirmPending,
+            onDismiss = onCancelPending,
+        )
     }
 
     state.problem?.let { problem ->

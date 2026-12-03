@@ -29,7 +29,7 @@ The app adds rows to your sheet as you, so Google needs to know the app. This ta
    - SHA-1 certificate fingerprint: run this in a terminal on this PC and copy the `SHA1` line.
 
      ```
-     keytool -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
+     "%JAVA_HOME%\bin\keytool" -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
      ```
 
 The app is signed with this PC's debug key. If you ever build it on another PC, add that PC's SHA-1 as a second Android client.
@@ -38,12 +38,15 @@ The app is signed with this PC's debug key. If you ever build it on another PC, 
 
 1. On the phone, turn on Developer options and **USB debugging**. On most phones you tap "Build number" seven times under "About phone", then find the switch under "Developer options".
 2. Connect the phone by USB and accept the prompt on the phone.
-3. In a terminal in this folder, build and install:
+3. In a Command Prompt in this folder, build and install:
 
    ```
+   set ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk
    gradlew.bat :app:assembleRelease
    "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\release\app-release.apk
    ```
+
+The first line tells the build where the Android SDK is. Without it, a fresh copy of this folder fails with "SDK location not found".
 
 The build needs `JAVA_HOME` to point at JDK 17 or newer. On this PC it already points at JDK 21.
 
@@ -68,6 +71,15 @@ Open the app. The start screen lists what is still missing. Open **Settings** an
 5. When it looks right, paste the real sheet's link into Settings. You can delete the copy.
 
 The app only ever adds rows at the bottom of the Log tab. It checks the tab's first row before every write and refuses to write if it is not `Date`, `Description`, `Kcal`, `Protein (g)`.
+
+While you are on the copy, try to break a write on purpose:
+
+- Tap "Log it" and switch to airplane mode straight away, then switch back and tap "Try again".
+- Tap "Log it" and close the app from the recent-apps screen straight away, then open it again.
+
+Each time the meal should end up in the copy exactly once. A meal that has not been confirmed in the sheet stays listed on the start screen under "Not in the sheet yet" until it is logged or dismissed.
+
+Also check that the Log tab has nothing to the right of column D. Data out there can make new rows land lower down the tab.
 
 ## 6. Web lookup
 

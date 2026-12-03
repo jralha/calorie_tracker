@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.calorielog.chat.ConversationStore
 import app.calorielog.chat.TemporaryChatPolicy
+import app.calorielog.chat.UnsettledConversation
 import app.calorielog.core.Targets
 import app.calorielog.core.Totals
 import app.calorielog.settings.KeyVault
@@ -29,6 +30,8 @@ data class StartState(
     val missing: List<SetupItem> = emptyList(),
     val canContinue: Boolean = false,
     val minutesSinceLastChat: Long? = null,
+    /** Conversations holding a meal that was approved but is not known to be in the sheet. */
+    val unsettled: List<UnsettledConversation> = emptyList(),
 )
 
 class StartViewModel(
@@ -62,6 +65,7 @@ class StartViewModel(
                 missing = missingSetup(settings.settings.value, keyVault),
                 canContinue = canContinue,
                 minutesSinceLastChat = temporary?.takeIf { canContinue }?.let { chat -> Duration.between(chat.updatedAt, now).toMinutes() },
+                unsettled = conversations.unsettled(),
             )
         }
         viewModelScope.launch { logRepository.refresh() }

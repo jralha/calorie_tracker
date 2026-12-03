@@ -32,7 +32,13 @@ class GeminiHttpApi(
     client: OkHttpClient,
     private val baseUrl: HttpUrl = "https://generativelanguage.googleapis.com/".toHttpUrl(),
 ) : GeminiApi {
-    private val client = client.newBuilder().callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
+    // A reply arrives in one piece once the model has finished, which can take well over OkHttp's
+    // default 10 second read timeout. Without a longer one, a slow answer looks like a lost connection.
+    internal val client: OkHttpClient = client.newBuilder()
+        .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .build()
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun generate(apiKey: String, request: GenerateRequest): ModelReply {
@@ -141,9 +147,16 @@ class GeminiHttpApi(
             throw GeminiError.Other(200, candidate?.string("finishReason") ?: "The model returned no content")
         }
 
+        val parts = (content["parts"] as? JsonArray).orEmpty()
+        if (parts.isEmpty()) {
+            // An empty turn must never be stored: the API rejects it when it is sent back.
+            val reason = candidate.string("finishReason")?.let { " ($it)" }.orEmpty()
+            throw GeminiError.Other(200, "The model returned an empty reply$reason")
+        }
+
         val text = StringBuilder()
         val calls = mutableListOf<ToolCall>()
-        for (element in (content["parts"] as? JsonArray).orEmpty()) {
+        for (element in parts) {
             val obj = element as? JsonObject ?: continue
             val isThought = (obj["thought"] as? JsonPrimitive)?.booleanOrNull == true
             obj.string("text")?.takeIf { !isThought }?.let { text.append(it) }
@@ -190,7 +203,9 @@ class GeminiHttpApi(
     private fun JsonArray?.orEmpty(): List<JsonElement> = this ?: emptyList()
 
     private companion object {
-        const val CALL_TIMEOUT_SECONDS = 90L
+        const val READ_TIMEOUT_SECONDS = 90L
+        const val WRITE_TIMEOUT_SECONDS = 60L
+        const val CALL_TIMEOUT_SECONDS = 150L
         const val GEMINI_PREFIX = "models/gemini-"
         const val GENERATE_CONTENT = "generateContent"
         const val MAX_MODEL_PAGES = 5

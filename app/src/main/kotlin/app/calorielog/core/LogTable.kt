@@ -40,6 +40,17 @@ class LogTable(values: List<List<Cell>>) {
     fun endsWith(expected: List<LogRow>): Boolean =
         hasRowsAt(lastDataRowIndex - expected.size + 1, expected)
 
+    /**
+     * True when [expected] appears as one unbroken block that starts somewhere below [rowIndex].
+     * An append does not always land on the very next row: another column may hold data further down.
+     */
+    fun containsRowsAfter(rowIndex: Int, expected: List<LogRow>): Boolean {
+        if (expected.isEmpty()) return false
+        val firstStart = maxOf(rowIndex + 1, 1)
+        val lastStart = lastDataRowIndex - expected.size + 1
+        return (firstStart..lastStart).any { hasRowsAt(it, expected) }
+    }
+
     private fun parse(row: List<Cell>): LogRow? {
         val date = (row.getOrNull(0) as? Cell.Num)?.let { SheetDate.fromSerial(it.value) } ?: return null
         val description = (row.getOrNull(1) as? Cell.Text)?.value?.takeIf { it.isNotBlank() } ?: return null
