@@ -1,10 +1,11 @@
 package app.calorielog.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,8 +22,13 @@ import app.calorielog.ui.recurring.RecurringScreen
 import app.calorielog.ui.recurring.RecurringViewModel
 import app.calorielog.ui.references.ReferencesScreen
 import app.calorielog.ui.references.ReferencesViewModel
+import app.calorielog.settings.AppLanguageSwitcher
+import app.calorielog.sheets.AuthStep
+import app.calorielog.ui.settings.SettingsScreen
+import app.calorielog.ui.settings.SettingsViewModel
 import app.calorielog.ui.start.StartScreen
 import app.calorielog.ui.start.StartViewModel
+import kotlinx.coroutines.launch
 
 object Routes {
     const val START = "start"
@@ -144,12 +150,49 @@ fun AppNavHost(container: AppContainer) {
                 onBack = { navController.popBackStack() },
             )
         }
-        composable(Routes.SETTINGS) { NotBuiltYet() }
+        composable(Routes.SETTINGS) {
+            val viewModel: SettingsViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer {
+                        SettingsViewModel(
+                            container.settings, container.keyVault, container.gemini, container.webLookup, container.sheets,
+                            container.logRepository, AppLanguageSwitcher::apply,
+                        )
+                    }
+                },
+            )
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val scope = rememberCoroutineScope()
+            // Google's consent screen comes back through this launcher.
+            val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+                if (container.googleAuth.finish(result.data)) viewModel.onGoogleAuthorized(true) else viewModel.onGoogleSignInFailed()
+            }
+            SettingsScreen(
+                state = state,
+                onSaveKey = viewModel::saveKey,
+                onChooseModel = viewModel::chooseModel,
+                onCheckLookup = viewModel::checkLookupAgain,
+                onSignIn = {
+                    scope.launch {
+                        when (val step = container.googleAuth.begin()) {
+                            AuthStep.Authorized -> viewModel.onGoogleAuthorized(true)
+                            is AuthStep.NeedsConsent ->
+                                runCatching { consent.launch(IntentSenderRequest.Builder(step.intent.intentSender).build()) }
+                                    .onFailure { viewModel.onGoogleSignInFailed() }
+                            AuthStep.Failed -> viewModel.onGoogleSignInFailed()
+                        }
+                    }
+                },
+                onSignOut = {
+                    scope.launch {
+                        container.googleAuth.signOut()
+                        viewModel.onGoogleAuthorized(false)
+                    }
+                },
+                onSaveSheetLink = viewModel::saveSheetLink,
+                onChooseLanguage = viewModel::chooseLanguage,
+                onBack = { navController.popBackStack() },
+            )
+        }
     }
-}
-
-/** Stands in for a screen a later step adds. */
-@Composable
-private fun NotBuiltYet() {
-    Box(Modifier.fillMaxSize())
 }

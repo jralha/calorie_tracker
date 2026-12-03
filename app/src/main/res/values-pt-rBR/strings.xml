@@ -127,4 +127,42 @@
     <string name="refs_problem_unsupported">Esse tipo de arquivo não é aceito. Use fotos JPEG, PNG ou WebP, ou um PDF.</string>
     <string name="refs_problem_blank_name">Uma referência precisa de um nome.</string>
     <string name="refs_problem_empty">Não há nada para salvar.</string>
+
+    <!-- Settings: Gemini -->
+    <string name="settings_key_title">Chave do Gemini</string>
+    <string name="settings_key_label">Chave da API do Gemini</string>
+    <string name="settings_key_saved">Uma chave está salva neste aparelho.</string>
+    <string name="settings_key_none">Nenhuma chave ainda. Crie uma no Google AI Studio.</string>
+    <string name="settings_key_checking">Verificando a chave…</string>
+    <string name="settings_key_bad">O Gemini não aceitou essa chave.</string>
+    <string name="settings_key_other">Não foi possível verificar a chave. Tente de novo.</string>
+    <string name="settings_model_title">Modelo</string>
+    <string name="settings_model_hint">Os modelos gratuitos mudam com o tempo. Se um parar de funcionar, escolha outro.</string>
+    <string name="settings_models_unavailable">Salve uma chave para ver os modelos.</string>
+    <string name="settings_lookup_title">Busca na web</string>
+    <string name="lookup_main">Ativada, usando o modelo escolhido.</string>
+    <string name="lookup_flash_lite">Ativada, usando o Gemini 2.5 Flash-Lite.</string>
+    <string name="lookup_none">Não disponível com esta chave.</string>
+    <string name="lookup_unknown">Ainda não verificada.</string>
+    <string name="lookup_checking">Verificando…</string>
+    <string name="lookup_check_again">Verificar de novo</string>
+
+    <!-- Settings: Google and the sheet -->
+    <string name="settings_google_title">Conta Google</string>
+    <string name="settings_google_signed_in">Conectado. O app pode ler suas planilhas e adicionar linhas a elas.</string>
+    <string name="settings_google_signed_out">Não conectado.</string>
+    <string name="settings_google_sign_in">Entrar no Google</string>
+    <string name="settings_google_sign_out">Sair</string>
+    <string name="settings_google_failed">O login não foi concluído. Confira o guia de configuração e tente de novo.</string>
+    <string name="settings_sheet_title">Planilha</string>
+    <string name="settings_sheet_label">Link da planilha</string>
+    <string name="settings_sheet_hint">Cole o link do Google Planilhas. Teste primeiro com uma cópia da sua planilha.</string>
+    <string name="sheet_ok">Uma planilha está definida. Linhas novas vão para a aba Log.</string>
+    <string name="sheet_none">Nenhuma planilha escolhida ainda.</string>
+    <string name="sheet_checking">Verificando a planilha…</string>
+    <string name="sheet_bad_link">Isso não parece um link do Google Planilhas.</string>
+
+    <!-- Settings: language -->
+    <string name="settings_language_title">Idioma</string>
+    <string name="language_system">Seguir o aparelho</string>
 </resources>

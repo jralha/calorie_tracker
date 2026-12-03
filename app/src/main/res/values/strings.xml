@@ -127,4 +127,44 @@
     <string name="refs_problem_unsupported">That kind of file is not supported. Use JPEG, PNG or WebP photos, or a PDF.</string>
     <string name="refs_problem_blank_name">A reference needs a name.</string>
     <string name="refs_problem_empty">There is nothing to save.</string>
+
+    <!-- Settings: Gemini -->
+    <string name="settings_key_title">Gemini key</string>
+    <string name="settings_key_label">Gemini API key</string>
+    <string name="settings_key_saved">A key is saved on this phone.</string>
+    <string name="settings_key_none">No key yet. Create one in Google AI Studio.</string>
+    <string name="settings_key_checking">Checking the key…</string>
+    <string name="settings_key_bad">Gemini did not accept that key.</string>
+    <string name="settings_key_other">The key could not be checked. Try again.</string>
+    <string name="settings_model_title">Model</string>
+    <string name="settings_model_hint">Which models are free changes over time. If one stops working, pick another.</string>
+    <string name="settings_models_unavailable">Save a key to see the models.</string>
+    <string name="settings_lookup_title">Web lookup</string>
+    <string name="lookup_main">On, using the chosen model.</string>
+    <string name="lookup_flash_lite">On, using Gemini 2.5 Flash-Lite.</string>
+    <string name="lookup_none">Not available with this key.</string>
+    <string name="lookup_unknown">Not checked yet.</string>
+    <string name="lookup_checking">Checking…</string>
+    <string name="lookup_check_again">Check again</string>
+
+    <!-- Settings: Google and the sheet -->
+    <string name="settings_google_title">Google account</string>
+    <string name="settings_google_signed_in">Signed in. The app can read your sheets and add rows to them.</string>
+    <string name="settings_google_signed_out">Not signed in.</string>
+    <string name="settings_google_sign_in">Sign in to Google</string>
+    <string name="settings_google_sign_out">Sign out</string>
+    <string name="settings_google_failed">Sign-in did not complete. Check the setup guide and try again.</string>
+    <string name="settings_sheet_title">Sheet</string>
+    <string name="settings_sheet_label">Link to the sheet</string>
+    <string name="settings_sheet_hint">Paste the link from Google Sheets. Try a copy of your sheet first.</string>
+    <string name="sheet_ok">A sheet is set. New rows go to its Log tab.</string>
+    <string name="sheet_none">No sheet chosen yet.</string>
+    <string name="sheet_checking">Checking the sheet…</string>
+    <string name="sheet_bad_link">That does not look like a Google Sheets link.</string>
+
+    <!-- Settings: language -->
+    <string name="settings_language_title">Language</string>
+    <string name="language_system">Follow the phone</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_portuguese" translatable="false">Português (Brasil)</string>
 </resources>
