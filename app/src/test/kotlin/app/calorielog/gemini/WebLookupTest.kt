@@ -137,8 +137,8 @@ class WebLookupTest {
     @Test
     fun refusedLookupRedetectsAndRetriesOnce() = runTest {
         store.route = LookupRoute.MAIN_MODEL
-        gemini.enqueue(GeminiError.QuotaExceeded) // the lookup itself
-        gemini.enqueue(GeminiError.QuotaExceeded) // probe on the main model
+        gemini.enqueue(GeminiError.NoAccess) // the lookup itself
+        gemini.enqueue(GeminiError.NoAccess) // probe on the main model
         ok() // probe on Flash-Lite
         gemini.enqueue(FakeGeminiApi.text("answer")) // the retried lookup
 
@@ -174,8 +174,8 @@ class WebLookupTest {
     @Test
     fun aRetryOnTheNewRouteThatFailsKeepsThatRoute() = runTest {
         store.route = LookupRoute.MAIN_MODEL
-        gemini.enqueue(GeminiError.QuotaExceeded) // the lookup itself
-        gemini.enqueue(GeminiError.QuotaExceeded) // probe on the main model
+        gemini.enqueue(GeminiError.NoAccess) // the lookup itself
+        gemini.enqueue(GeminiError.NoAccess) // probe on the main model
         ok() // probe on Flash-Lite
         gemini.enqueue(GeminiError.Blocked) // the retried lookup is refused for this one question
 
@@ -191,6 +191,47 @@ class WebLookupTest {
         assertEquals(LookupResult.Unavailable, lookup.lookup("K", main, "q"))
         assertEquals(LookupRoute.MAIN_MODEL, store.route)
         assertEquals(1, gemini.requests.size)
+    }
+
+    @Test
+    fun aRateLimitDuringALookupChangesNothingAndTheNextOneWorks() = runTest {
+        store.route = LookupRoute.MAIN_MODEL
+        gemini.enqueue(GeminiError.QuotaExceeded)
+
+        assertEquals(LookupResult.Unavailable, lookup.lookup("K", main, "q"))
+        assertEquals(LookupRoute.MAIN_MODEL, store.route)
+        assertEquals(1, gemini.requests.size)
+
+        gemini.enqueue(FakeGeminiApi.text("answer"))
+        assertEquals(LookupResult.Answer("answer", emptyList()), lookup.lookup("K", main, "q"))
+    }
+
+    @Test
+    fun checkingDuringABurstOfRateLimitsKeepsAGoodRoute() = runTest {
+        store.route = LookupRoute.MAIN_MODEL
+        gemini.enqueue(GeminiError.QuotaExceeded)
+        gemini.enqueue(GeminiError.QuotaExceeded)
+
+        assertEquals(LookupRoute.UNKNOWN, lookup.detect("K", main))
+        assertEquals(LookupRoute.MAIN_MODEL, store.route)
+    }
+
+    @Test
+    fun aRateLimitWhileFindingTheRouteDuringALookupIsNotSavedAsNone() = runTest {
+        gemini.enqueue(GeminiError.QuotaExceeded)
+        gemini.enqueue(GeminiError.QuotaExceeded)
+
+        assertEquals(LookupResult.Unavailable, lookup.lookup("K", main, "q"))
+        assertEquals(LookupRoute.UNKNOWN, store.route)
+    }
+
+    @Test
+    fun checkingAKeyThatIsLimitedOnBothAndHasNoRouteSaysNone() = runTest {
+        gemini.enqueue(GeminiError.QuotaExceeded)
+        gemini.enqueue(GeminiError.QuotaExceeded)
+
+        assertEquals(LookupRoute.NONE, lookup.detect("K", main))
+        assertEquals(LookupRoute.NONE, store.route)
     }
 
     @Test

@@ -18,23 +18,30 @@ sealed interface LookupResult {
  * Flash-Lite (free tier, when the key has access to it).
  */
 class WebLookup(private val gemini: GeminiApi, private val store: LookupRouteStore) {
-    private enum class Probe { OK, REFUSED, TRANSIENT }
+    private enum class Probe { OK, REFUSED, LIMITED, TRANSIENT }
 
-    /** Works out which route the key allows and saves it. Network trouble never discards a good route. */
-    suspend fun detect(apiKey: String, mainModel: String): LookupRoute {
-        val detected = when (probe(apiKey, mainModel)) {
-            Probe.OK -> LookupRoute.MAIN_MODEL
-            Probe.TRANSIENT -> LookupRoute.UNKNOWN
-            Probe.REFUSED ->
-                if (mainModel == FLASH_LITE_25_MODEL) {
-                    LookupRoute.NONE
-                } else {
-                    when (probe(apiKey, FLASH_LITE_25_MODEL)) {
-                        Probe.OK -> LookupRoute.FLASH_LITE_25
-                        Probe.TRANSIENT -> LookupRoute.UNKNOWN
-                        Probe.REFUSED -> LookupRoute.NONE
-                    }
-                }
+    /**
+     * Works out which route the key allows and saves it. Neither network trouble nor a rate limit
+     * discards a good route.
+     */
+    suspend fun detect(apiKey: String, mainModel: String): LookupRoute = detect(apiKey, mainModel, limitCanMeanNone = true)
+
+    /**
+     * A free key is refused search by a rate-limit answer, so when the owner asks for a check and
+     * there is no good route to lose, that answer counts as a refusal. Otherwise it proves nothing.
+     */
+    private suspend fun detect(apiKey: String, mainModel: String, limitCanMeanNone: Boolean): LookupRoute {
+        val first = probe(apiKey, mainModel)
+        val second =
+            if (first.cannotSearch() && mainModel != FLASH_LITE_25_MODEL) probe(apiKey, FLASH_LITE_25_MODEL) else null
+        val limited = first == Probe.LIMITED || second == Probe.LIMITED
+        val detected = when {
+            first == Probe.OK -> LookupRoute.MAIN_MODEL
+            first == Probe.TRANSIENT -> LookupRoute.UNKNOWN
+            second == Probe.OK -> LookupRoute.FLASH_LITE_25
+            second == Probe.TRANSIENT -> LookupRoute.UNKNOWN
+            limited && (store.route.isUsable() || !limitCanMeanNone) -> LookupRoute.UNKNOWN
+            else -> LookupRoute.NONE
         }
         if (detected != LookupRoute.UNKNOWN || !store.route.isUsable()) store.route = detected
         return detected
@@ -42,17 +49,18 @@ class WebLookup(private val gemini: GeminiApi, private val store: LookupRouteSto
 
     suspend fun lookup(apiKey: String, mainModel: String, query: String): LookupResult {
         var route = store.route
-        if (route == LookupRoute.UNKNOWN) route = detect(apiKey, mainModel)
+        if (route == LookupRoute.UNKNOWN) route = detect(apiKey, mainModel, limitCanMeanNone = false)
         if (!route.isUsable()) return LookupResult.Unavailable
 
         return try {
             ask(apiKey, route.model(mainModel), query)
         } catch (e: GeminiError) {
-            if (e.isTransient()) return LookupResult.Unavailable
+            // A rate limit passes. Probing during one would only meet the same limit.
+            if (e.isTransient() || e == GeminiError.QuotaExceeded) return LookupResult.Unavailable
             // Refused: the key's allowance may have changed, so work the route out again. `detect`
-            // saves what it finds. A route that still passes its probe is kept: one refused question
-            // (a blocked answer, a momentary rate limit) must not switch lookup off for good.
-            val again = detect(apiKey, mainModel)
+            // saves what it finds. A route that still passes its probe is kept: one refused question,
+            // such as a blocked answer, must not switch lookup off for good.
+            val again = detect(apiKey, mainModel, limitCanMeanNone = false)
             if (!again.isUsable() || again == route) return LookupResult.Unavailable
             try {
                 ask(apiKey, again.model(mainModel), query)
@@ -77,8 +85,14 @@ class WebLookup(private val gemini: GeminiApi, private val store: LookupRouteSto
         )
         Probe.OK
     } catch (e: GeminiError) {
-        if (e.isTransient()) Probe.TRANSIENT else Probe.REFUSED
+        when {
+            e.isTransient() -> Probe.TRANSIENT
+            e == GeminiError.QuotaExceeded -> Probe.LIMITED
+            else -> Probe.REFUSED
+        }
     }
+
+    private fun Probe.cannotSearch(): Boolean = this == Probe.REFUSED || this == Probe.LIMITED
 
     private fun LookupRoute.isUsable(): Boolean = this == LookupRoute.MAIN_MODEL || this == LookupRoute.FLASH_LITE_25
 
