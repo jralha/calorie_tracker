@@ -4,6 +4,13 @@ import java.time.LocalDate
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,7 +79,7 @@ fun ChatScreen(
     state: ChatState,
     loadImage: (String) -> ByteArray?,
     onAttach: (List<ByteArray>) -> Unit,
-    onClearAttached: () -> Unit,
+    onRemoveAttached: (Int) -> Unit,
     onSend: (String) -> Boolean,
     onRetrySend: () -> Unit,
     onEditRow: (String, Int, LogRow) -> Unit,
@@ -174,12 +181,7 @@ fun ChatScreen(
             }
 
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (state.attachedCount > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.chat_photos_attached, state.attachedCount), style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = onClearAttached) { Text(stringResource(R.string.action_remove)) }
-                    }
-                }
+                if (state.attachedCount > 0) AttachedPhotos(state.attached, onRemoveAttached)
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -213,6 +215,7 @@ fun ChatScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UserBubble(
     text: String,
@@ -226,8 +229,8 @@ private fun UserBubble(
         Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(max = 300.dp)) {
             Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (images.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        images.take(3).forEach { Thumbnail(it, loadImage) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        images.forEach { Thumbnail(it, loadImage) }
                     }
                 }
                 if (text.isNotBlank()) Text(text)
@@ -243,11 +246,11 @@ private fun UserBubble(
 }
 
 @Composable
-private fun Thumbnail(fileName: String, loadImage: (String) -> ByteArray?) {
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, fileName) {
+private fun <T> Thumbnail(key: T, loadImage: (T) -> ByteArray?) {
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, key) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                loadImage(fileName)?.let { bytes ->
+                loadImage(key)?.let { bytes ->
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap()
                 }
             }.getOrNull()
@@ -271,7 +274,7 @@ private fun AgentBubble(entry: ModelEntry) {
     val uriHandler = LocalUriHandler.current
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(max = 320.dp)) {
         Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (entry.text.isNotBlank()) Text(entry.text)
+            if (entry.text.isNotBlank()) MarkdownText(entry.text)
             if (entry.sources.isNotEmpty()) {
                 Text(stringResource(R.string.chat_sources), style = MaterialTheme.typography.labelSmall)
                 entry.sources.forEach { source ->
@@ -317,4 +320,28 @@ fun NameDialog(title: String, initial: String, onConfirm: (String) -> Unit, onDi
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/** The photos waiting to be sent, each with a way to take it back out. */
+@Composable
+private fun AttachedPhotos(photos: List<ByteArray>, onRemove: (Int) -> Unit) {
+    val remove = stringResource(R.string.action_remove)
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        photos.forEachIndexed { index, photo ->
+            Box {
+                Thumbnail(photo) { photo }
+                Surface(
+                    onClick = { onRemove(index) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(28.dp).semantics { contentDescription = remove },
+                ) {
+                    Box(contentAlignment = Alignment.Center) { Text("×") }
+                }
+            }
+        }
+    }
 }

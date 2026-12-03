@@ -112,7 +112,7 @@ fun AppNavHost(container: AppContainer) {
                 state = state,
                 loadImage = { name -> runCatching { container.conversations.imageBytes(state.conversationId, name) }.getOrNull() },
                 onAttach = viewModel::attach,
-                onClearAttached = viewModel::clearAttached,
+                onRemoveAttached = viewModel::removeAttached,
                 onSend = { text -> viewModel.send(text) },
                 onRetrySend = viewModel::retrySend,
                 onEditRow = viewModel::editRow,

@@ -578,6 +578,17 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun waitingPhotosAreListedAndCanBeRemovedOneAtATime() {
+        val viewModel = viewModel(saved())
+        viewModel.attach(listOf(byteArrayOf(1), byteArrayOf(2), byteArrayOf(3)))
+
+        viewModel.removeAttached(1)
+        viewModel.removeAttached(7)
+
+        assertEquals(listOf(1, 3), viewModel.state.value.attached.map { it.single().toInt() })
+    }
+
+    @Test
     fun attachedPhotosGoWithTheNextMessage() {
         val id = saved()
         val viewModel = viewModel(id)
@@ -591,7 +602,7 @@ class ChatViewModelTest {
         assertEquals(0, viewModel.state.value.attachedCount)
 
         viewModel.attach(listOf(byteArrayOf(3)))
-        viewModel.clearAttached()
+        viewModel.removeAttached(0)
         assertEquals(0, viewModel.state.value.attachedCount)
     }
 

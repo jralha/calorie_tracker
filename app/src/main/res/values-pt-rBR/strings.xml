@@ -56,7 +56,6 @@
     <string name="chat_camera">Câmera</string>
     <string name="chat_gallery">Galeria</string>
     <string name="chat_send">Enviar</string>
-    <string name="chat_photos_attached">Fotos anexadas: %1$d</string>
     <string name="chat_thinking">Pensando…</string>
     <string name="chat_not_sent">Não enviada.</string>
     <string name="chat_not_found">Esta conversa não existe mais.</string>

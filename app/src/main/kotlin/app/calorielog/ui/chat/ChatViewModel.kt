@@ -40,13 +40,16 @@ data class ChatState(
     val isTemporary: Boolean = true,
     val entries: List<Entry> = emptyList(),
     val sending: Boolean = false,
-    val attachedCount: Int = 0,
+    /** Photos waiting to go with the next message. */
+    val attached: List<ByteArray> = emptyList(),
     val sendError: SendError? = null,
     val missing: List<SetupItem> = emptyList(),
     val totals: Totals? = null,
     val targets: Targets? = null,
     val today: LocalDate,
-)
+) {
+    val attachedCount: Int get() = attached.size
+}
 
 /**
  * One conversation: talking to the agent, and asking for approved cards to be logged.
@@ -109,12 +112,13 @@ class ChatViewModel(
 
     fun attach(photos: List<ByteArray>) {
         attached = attached + photos
-        _state.update { it.copy(attachedCount = attached.size) }
+        _state.update { it.copy(attached = attached) }
     }
 
-    fun clearAttached() {
-        attached = emptyList()
-        _state.update { it.copy(attachedCount = 0) }
+    fun removeAttached(index: Int) {
+        if (index !in attached.indices) return
+        attached = attached.filterIndexed { i, _ -> i != index }
+        _state.update { it.copy(attached = attached) }
     }
 
     /** Returns true when the message was accepted, so the screen knows it can clear the input. */
@@ -133,7 +137,7 @@ class ChatViewModel(
 
         val names = photos.map { conversations.addImage(current.id, it, "jpg") }
         attached = emptyList()
-        _state.update { it.copy(sending = true, sendError = null, missing = emptyList(), attachedCount = 0) }
+        _state.update { it.copy(sending = true, sendError = null, missing = emptyList(), attached = emptyList()) }
         viewModelScope.launch {
             if (logRepository.state.value.snapshot == null) logRepository.refresh()
             finish(session.send(conversation ?: current, apiKey, model, context(), text, names, onStarted = ::store))
