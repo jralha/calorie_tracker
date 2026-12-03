@@ -61,6 +61,7 @@
     <string name="chat_not_sent">Not sent.</string>
     <string name="chat_not_found">This conversation no longer exists.</string>
     <string name="chat_photo">Photo</string>
+    <string name="photo_unreadable">A photo could not be read, so it was not added.</string>
     <string name="chat_sources">Sources</string>
 
     <!-- Proposal card -->

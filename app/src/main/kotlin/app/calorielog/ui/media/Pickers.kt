@@ -2,6 +2,7 @@ package app.calorielog.ui.media
 
 import android.content.Context
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import app.calorielog.R
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,11 +33,11 @@ fun rememberPhotoPickers(maxPhotos: Int = MAX_PHOTOS_PER_PICK, onPhotos: (List<B
     var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxPhotos)) { uris ->
-        if (uris.isNotEmpty()) scope.launch { onPhotos(prepare(context, uris)) }
+        if (uris.isNotEmpty()) scope.launch { deliver(context, uris, onPhotos) }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         val uri = cameraUri
-        if (taken && uri != null) scope.launch { onPhotos(prepare(context, listOf(uri))) }
+        if (taken && uri != null) scope.launch { deliver(context, listOf(uri), onPhotos) }
     }
 
     return remember(gallery, camera) {
@@ -72,6 +74,13 @@ fun rememberPdfPicker(onPdf: (ByteArray) -> Unit): () -> Unit {
         }
     }
     return remember(launcher) { { runCatching { launcher.launch(arrayOf("application/pdf")) } } }
+}
+
+/** Passes on the photos that could be read, and says so when any could not. */
+private suspend fun deliver(context: Context, uris: List<Uri>, onPhotos: (List<ByteArray>) -> Unit) {
+    val photos = prepare(context, uris)
+    if (photos.size < uris.size) Toast.makeText(context, R.string.photo_unreadable, Toast.LENGTH_LONG).show()
+    if (photos.isNotEmpty()) onPhotos(photos)
 }
 
 private suspend fun prepare(context: Context, uris: List<Uri>): List<ByteArray> = withContext(Dispatchers.IO) {
