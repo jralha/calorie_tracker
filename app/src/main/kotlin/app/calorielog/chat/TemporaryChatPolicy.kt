@@ -10,7 +10,7 @@ object TemporaryChatPolicy {
     fun canContinue(conversation: Conversation?, now: Instant): Boolean {
         if (conversation == null) return false
         val entries = conversation.entries
-        if (entries.none { it is UserEntry }) return false
+        if (entries.none { it is UserEntry && !it.deleted }) return false
         if (Duration.between(conversation.updatedAt, now) > WINDOW) return false
         return !isFinished(entries)
     }

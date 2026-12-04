@@ -60,6 +60,10 @@
     <string name="chat_not_sent">Não enviada.</string>
     <string name="chat_not_found">Esta conversa não existe mais.</string>
     <string name="chat_photo">Foto</string>
+    <string name="delete_message">Excluir mensagem</string>
+    <string name="delete_message_title">Excluir esta mensagem?</string>
+    <string name="delete_message_text">Ela é removida deste chat. Nada muda na planilha.</string>
+    <string name="delete_message_unconfirmed">Esta refeição pode ou não ter chegado à planilha. Confira a planilha antes de registrá-la de novo.</string>
     <string name="photo_unreadable">Não foi possível ler uma foto, então ela não foi adicionada.</string>
     <string name="chat_sources">Fontes</string>
 

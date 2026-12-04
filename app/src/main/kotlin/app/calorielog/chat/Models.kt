@@ -35,6 +35,10 @@ data class UserEntry(
     val images: List<String> = emptyList(),
     val notes: List<String> = emptyList(),
     val unsent: Boolean = false,
+    /** The owner deleted this message; only its place in the history remains. */
+    val deleted: Boolean = false,
+    /** The owner deleted something that answered this message, so a missing reply is expected. */
+    val replyDeleted: Boolean = false,
 ) : Entry
 
 /** What the agent replied. [rawContentJson] is resent to the API unchanged. */

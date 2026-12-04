@@ -88,6 +88,7 @@ fun ChatScreen(
     onLogOn: (String, LocalDate) -> Unit,
     onRetryLog: (String) -> Unit,
     onDismiss: (String) -> Unit,
+    onDelete: (String) -> Unit,
     onKeep: (String) -> Unit,
     onBack: () -> Unit,
     onReferences: () -> Unit,
@@ -95,13 +96,15 @@ fun ChatScreen(
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     var askForName by rememberSaveable { mutableStateOf(false) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
     // Picked photos are held by the view model, so they survive the screen being rebuilt.
     val pickers = rememberPhotoPickers { photos -> onAttach(photos) }
     val listState = rememberLazyListState()
 
     // Function results are for the agent, and an empty agent turn has nothing to show.
     val visible: List<Entry> = state.entries.filter {
-        it !is ToolResultEntry && !(it is ModelEntry && it.text.isBlank() && it.sources.isEmpty())
+        it !is ToolResultEntry && !(it is UserEntry && it.deleted) &&
+            !(it is ModelEntry && it.text.isBlank() && it.sources.isEmpty())
     }
     val itemCount = visible.size + if (state.sending) 1 else 0
     LaunchedEffect(itemCount) {
@@ -142,8 +145,8 @@ fun ChatScreen(
             ) {
                 items(visible, key = { it.id }) { entry ->
                     when (entry) {
-                        is UserEntry -> UserBubble(entry.text, entry.images, loadImage, entry.unsent, state.sending, onRetrySend)
-                        is ModelEntry -> AgentBubble(entry)
+                        is UserEntry -> UserBubble(entry.text, entry.images, loadImage, entry.unsent, state.sending, onRetrySend) { deletingId = entry.id }
+                        is ModelEntry -> AgentBubble(entry, !state.sending) { deletingId = entry.id }
                         is ProposalEntry -> ProposalCard(
                             card = entry,
                             enabled = !state.sending,
@@ -154,6 +157,7 @@ fun ChatScreen(
                             onLogOn = { date -> onLogOn(entry.id, date) },
                             onRetry = { onRetryLog(entry.id) },
                             onDismiss = { onDismiss(entry.id) },
+                            onDelete = { deletingId = entry.id },
                         )
                         is ToolResultEntry -> Unit
                     }
@@ -202,6 +206,17 @@ fun ChatScreen(
         }
     }
 
+    deletingId?.let { id ->
+        val card = state.entries.firstOrNull { it.id == id } as? ProposalEntry
+        DeleteDialog(
+            mayBeInSheet = card?.unresolved == true,
+            onConfirm = {
+                deletingId = null
+                onDelete(id)
+            },
+            onDismiss = { deletingId = null },
+        )
+    }
     if (askForName) {
         NameDialog(
             title = stringResource(R.string.chat_keep_title),
@@ -224,6 +239,7 @@ private fun UserBubble(
     unsent: Boolean,
     sending: Boolean,
     onRetry: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(max = 300.dp)) {
@@ -234,6 +250,7 @@ private fun UserBubble(
                     }
                 }
                 if (text.isNotBlank()) Text(text)
+                DeleteButton(enabled = !sending, onClick = onDelete, modifier = Modifier.align(Alignment.End))
             }
         }
         if (unsent) {
@@ -270,7 +287,7 @@ private fun <T> Thumbnail(key: T, loadImage: (T) -> ByteArray?) {
 }
 
 @Composable
-private fun AgentBubble(entry: ModelEntry) {
+private fun AgentBubble(entry: ModelEntry, canDelete: Boolean, onDelete: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(max = 320.dp)) {
         Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -287,6 +304,7 @@ private fun AgentBubble(entry: ModelEntry) {
                     )
                 }
             }
+            DeleteButton(enabled = canDelete, onClick = onDelete, modifier = Modifier.align(Alignment.End))
         }
     }
 }

@@ -119,6 +119,10 @@ class ConversationStore(private val root: File, private val newId: () -> String)
         return fileName
     }
 
+    fun deleteImage(conversationId: String, fileName: String) {
+        File(imagesDir(conversationId), File(fileName).name).delete()
+    }
+
     fun imageBytes(conversationId: String, fileName: String): ByteArray =
         File(imagesDir(conversationId), File(fileName).name).readBytes()
 

@@ -216,6 +216,41 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun deletingACardDismissesItWithoutTouchingTheSheet() {
+        val id = saved(UserEntry("u1", now, "600g"), draft())
+        val viewModel = viewModel(id)
+
+        viewModel.delete("card")
+
+        assertEquals(listOf("u1"), viewModel.state.value.entries.map { it.id })
+        assertEquals(listOf("u1"), conversations.load(id)!!.entries.map { it.id })
+        assertEquals(0, sheet.appendCalls)
+    }
+
+    @Test
+    fun deletingAMessageRemovesItsPhotos() {
+        val id = saved()
+        val name = conversations.addImage(id, byteArrayOf(7), "jpg")
+        conversations.update(id) { it.copy(entries = listOf(UserEntry("u1", now, "", listOf(name), unsent = true))) }
+        val viewModel = viewModel(id)
+
+        viewModel.delete("u1")
+
+        assertTrue(viewModel.state.value.entries.isEmpty())
+        assertTrue(runCatching { conversations.imageBytes(id, name) }.isFailure)
+    }
+
+    @Test
+    fun aMessageKeptAfterItsReplyWasDeletedDoesNotComeBackAsUnsent() {
+        val id = saved(UserEntry("u1", now, "hi"), ModelEntry("m1", now, "hello", "{}"))
+        viewModel(id).delete("m1")
+
+        val reopened = viewModel(id)
+
+        assertFalse((reopened.state.value.entries.single() as UserEntry).unsent)
+    }
+
+    @Test
     fun doubleTapLogsOnce() {
         val id = saved(draft())
         val viewModel = viewModel(id)

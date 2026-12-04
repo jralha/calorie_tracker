@@ -16,6 +16,7 @@ import app.calorielog.chat.ReferenceStore
 import app.calorielog.chat.SendError
 import app.calorielog.chat.SendResult
 import app.calorielog.chat.UserEntry
+import app.calorielog.chat.without
 import app.calorielog.core.LogRow
 import app.calorielog.core.RowRules
 import app.calorielog.core.Targets
@@ -87,7 +88,7 @@ class ChatViewModel(
         if (conversation != null) {
             // A message with no reply after it means the app stopped while waiting. Offer it again.
             val last = conversation?.entries?.lastOrNull()
-            if (last is UserEntry && !last.unsent) {
+            if (last is UserEntry && !last.unsent && !last.replyDeleted) {
                 change { it.copy(entries = it.entries.dropLast(1) + last.copy(unsent = true)) }
             }
             viewModelScope.launch {
@@ -214,6 +215,15 @@ class ChatViewModel(
     fun dismiss(proposalId: String) {
         if (cards().firstOrNull { it.id == proposalId }?.state != ProposalState.FAILED) return
         changeCard(proposalId) { if (it.state == ProposalState.FAILED) it.copy(state = ProposalState.SUPERSEDED) else it }
+    }
+
+    /** Deletes one message or card from the chat, with its photos. Nothing in the sheet changes. */
+    fun delete(entryId: String) {
+        if (_state.value.sending) return
+        val message = conversation?.entries?.firstOrNull { it.id == entryId } as? UserEntry
+        change { it.without(entryId) }
+        message?.images?.forEach { conversations.deleteImage(conversationId, it) }
+        _state.update { it.copy(sendError = null) }
     }
 
     /** Turns the temporary chat into a saved conversation. Returns its new id, or null if it cannot. */

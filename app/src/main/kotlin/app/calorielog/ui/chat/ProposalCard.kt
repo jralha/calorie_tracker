@@ -57,6 +57,7 @@ fun ProposalCard(
     onLogOn: (LocalDate) -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
@@ -81,7 +82,7 @@ fun ProposalCard(
         (card.state == ProposalState.DRAFT || (card.state == ProposalState.FAILED && !card.unresolved))
 
     OutlinedCard(modifier = modifier.fillMaxWidth().alpha(if (card.state == ProposalState.SUPERSEDED) 0.5f else 1f)) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.card_title), style = MaterialTheme.typography.labelMedium)
 
             if (editing && canEdit) {
@@ -137,6 +138,8 @@ fun ProposalCard(
                 }
                 ProposalState.SUPERSEDED -> Text(stringResource(R.string.card_superseded), style = MaterialTheme.typography.bodySmall)
             }
+            // A card being written stays until the write is settled.
+            if (card.state != ProposalState.LOGGING) DeleteButton(enabled, onDelete, modifier = Modifier.align(Alignment.End))
         }
     }
 }

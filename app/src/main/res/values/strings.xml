@@ -60,6 +60,10 @@
     <string name="chat_not_sent">Not sent.</string>
     <string name="chat_not_found">This conversation no longer exists.</string>
     <string name="chat_photo">Photo</string>
+    <string name="delete_message">Delete message</string>
+    <string name="delete_message_title">Delete this message?</string>
+    <string name="delete_message_text">It is removed from this chat. Nothing in the sheet changes.</string>
+    <string name="delete_message_unconfirmed">This meal may or may not have reached the sheet. Check the sheet before logging it again.</string>
     <string name="photo_unreadable">A photo could not be read, so it was not added.</string>
     <string name="chat_sources">Sources</string>
 

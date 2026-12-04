@@ -129,6 +129,7 @@ fun AppNavHost(container: AppContainer) {
                 onLogOn = viewModel::logOn,
                 onRetryLog = viewModel::logIt,
                 onDismiss = viewModel::dismiss,
+                onDelete = viewModel::delete,
                 onKeep = { name ->
                     viewModel.keep(name)?.let { keptId ->
                         go(Routes.chat(keptId)) { popUpTo(Routes.START) }

@@ -99,6 +99,7 @@ class RequestBuilder(private val files: FileSource) {
     private fun userTurn(conversationId: String, entry: UserEntry, withImages: Boolean): Turn.User? {
         val parts = mutableListOf<Part>()
         entry.notes.forEach { parts += Part.Text("[note] $it") }
+        if (entry.deleted) return Turn.User(listOf(Part.Text(DELETED_PLACEHOLDER)))
         if (entry.text.isNotBlank()) parts += Part.Text(entry.text)
         for (image in entry.images) {
             parts += if (withImages) {
@@ -135,6 +136,7 @@ class RequestBuilder(private val files: FileSource) {
         const val MAX_INLINE_BYTES = 15 * 1024 * 1024
         const val EARLIER_EXCHANGES = 8
         const val PHOTO_PLACEHOLDER = "[photo sent earlier]"
+        const val DELETED_PLACEHOLDER = "[the owner deleted this message]"
         const val INTERRUPTED = """{"error":"interrupted"}"""
         private const val CONVERSATION_LABEL = "This conversation"
         private const val GENERAL_LABEL = "General"
