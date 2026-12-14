@@ -60,6 +60,13 @@
     <string name="chat_not_sent">Not sent.</string>
     <string name="chat_not_found">This conversation no longer exists.</string>
     <string name="chat_photo">Photo</string>
+    <string name="voice_start">Speak your message</string>
+    <string name="voice_stop">Finish recording</string>
+    <string name="voice_listening">Listening… %1$s</string>
+    <string name="voice_writing">Writing it down…</string>
+    <string name="voice_no_permission">The app is not allowed to use the microphone. You can allow it in the phone\'s app settings.</string>
+    <string name="voice_no_microphone">The microphone could not be started. Another app may be using it.</string>
+    <string name="voice_no_speech">No speech was heard.</string>
     <string name="delete_message">Delete message</string>
     <string name="delete_message_title">Delete this message?</string>
     <string name="delete_message_text">It is removed from this chat. Nothing in the sheet changes.</string>

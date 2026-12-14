@@ -101,6 +101,10 @@ Open the app. The start screen lists what is still missing. Open **Settings** an
 4. **Sheet.** Paste the link to the sheet and choose Save. For the first run, use a copy, as described next.
 5. **Language.** English, Brazilian Portuguese, or follow the phone.
 
+### Speaking a message
+
+Tap the microphone in the message box, speak, and tap the square to finish (recordings stop by themselves after two minutes). Gemini writes down what you said and puts it in the box, so you can correct it before sending. Android asks for microphone access the first time. The recording is sent to Gemini and is not kept on the phone.
+
 ## 5. Try it on a copy first
 
 1. In Google Sheets, open your calorie sheet and choose File, then "Make a copy".

@@ -23,6 +23,8 @@ import app.calorielog.sheets.SheetsHttpApi
 import app.calorielog.ui.analytics.AnalyticsChoices
 import app.calorielog.update.GitHubReleases
 import app.calorielog.update.Updater
+import app.calorielog.voice.AndroidVoiceRecorder
+import app.calorielog.voice.VoiceRecorder
 import java.io.File
 import java.time.Clock
 import java.util.UUID
@@ -66,6 +68,9 @@ class AppContainer(context: Context) {
 
     /** What the Analytics tab is showing, kept while the app is open. */
     val analyticsChoices = AnalyticsChoices()
+
+    /** A recorder of its own for each conversation screen. */
+    fun voiceRecorder(): VoiceRecorder = AndroidVoiceRecorder(appContext)
 
     val updater = Updater(
         GitHubReleases(http),

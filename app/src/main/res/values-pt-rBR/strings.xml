@@ -60,6 +60,13 @@
     <string name="chat_not_sent">Não enviada.</string>
     <string name="chat_not_found">Esta conversa não existe mais.</string>
     <string name="chat_photo">Foto</string>
+    <string name="voice_start">Falar a mensagem</string>
+    <string name="voice_stop">Terminar a gravação</string>
+    <string name="voice_listening">Ouvindo… %1$s</string>
+    <string name="voice_writing">Transcrevendo…</string>
+    <string name="voice_no_permission">O app não tem permissão para usar o microfone. Você pode permitir nas configurações de apps do aparelho.</string>
+    <string name="voice_no_microphone">Não foi possível iniciar o microfone. Outro app pode estar usando.</string>
+    <string name="voice_no_speech">Nenhuma fala foi ouvida.</string>
     <string name="delete_message">Excluir mensagem</string>
     <string name="delete_message_title">Excluir esta mensagem?</string>
     <string name="delete_message_text">Ela é removida deste chat. Nada muda na planilha.</string>

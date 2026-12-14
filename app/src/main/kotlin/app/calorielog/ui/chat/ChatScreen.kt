@@ -76,6 +76,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
+    voice: VoiceControls,
     state: ChatState,
     loadImage: (String) -> ByteArray?,
     onAttach: (List<ByteArray>) -> Unit,
@@ -97,6 +98,13 @@ fun ChatScreen(
     var text by rememberSaveable { mutableStateOf("") }
     var askForName by rememberSaveable { mutableStateOf(false) }
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Dictated words are put after anything already typed, for the owner to check before sending.
+    LaunchedEffect(voice.state.transcript) {
+        voice.state.transcript?.let {
+            text = appendTranscript(text, it)
+            voice.onTranscriptUsed()
+        }
+    }
     // Picked photos are held by the view model, so they survive the screen being rebuilt.
     val pickers = rememberPhotoPickers { photos -> onAttach(photos) }
     val listState = rememberLazyListState()
@@ -120,7 +128,7 @@ fun ChatScreen(
                     if (state.exists) {
                         TextButton(onClick = onReferences) { Text(stringResource(R.string.references)) }
                         if (state.isTemporary) {
-                            TextButton(onClick = { askForName = true }, enabled = !state.sending) {
+                            TextButton(onClick = { askForName = true }, enabled = !state.sending && !voice.state.busy) {
                                 Text(stringResource(R.string.chat_keep))
                             }
                         }
@@ -186,11 +194,13 @@ fun ChatScreen(
 
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (state.attachedCount > 0) AttachedPhotos(state.attached, onRemoveAttached)
+                VoiceStatus(voice, onSettings)
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
                     placeholder = { Text(stringResource(R.string.chat_input_hint)) },
                     maxLines = 4,
+                    trailingIcon = { MicButton(voice) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -199,7 +209,7 @@ fun ChatScreen(
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = { if (onSend(text)) text = "" },
-                        enabled = !state.sending && (text.isNotBlank() || state.attachedCount > 0),
+                        enabled = !state.sending && !voice.state.busy && (text.isNotBlank() || state.attachedCount > 0),
                     ) { Text(stringResource(R.string.chat_send)) }
                 }
             }

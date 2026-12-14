@@ -1,5 +1,6 @@
 package app.calorielog.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavOptionsBuilder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +27,9 @@ import app.calorielog.ui.common.TabBar
 import app.calorielog.chat.ConversationStore
 import app.calorielog.ui.chat.ChatScreen
 import app.calorielog.ui.chat.ChatViewModel
+import app.calorielog.ui.chat.VoiceControls
+import app.calorielog.ui.chat.VoiceViewModel
+import app.calorielog.ui.chat.rememberMicStart
 import app.calorielog.ui.recurring.RecurringScreen
 import app.calorielog.ui.recurring.RecurringViewModel
 import app.calorielog.ui.references.ReferencesScreen
@@ -116,7 +121,30 @@ fun AppNavHost(container: AppContainer) {
                 viewModel.onShown()
                 onPauseOrDispose { }
             }
+            val voiceViewModel: VoiceViewModel = viewModel(
+                key = "voice-$id",
+                factory = viewModelFactory {
+                    initializer {
+                        VoiceViewModel(container.voiceRecorder(), container.gemini, container.settings, container.keyVault, container.clock)
+                    }
+                },
+            )
+            val voiceState by voiceViewModel.state.collectAsStateWithLifecycle()
+            val startVoice = rememberMicStart(onStart = voiceViewModel::start, onRefused = voiceViewModel::permissionRefused)
+            // Leaving for another screen or app ends the recording; turning the phone does not.
+            val activity = LocalActivity.current
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+                if (activity?.isChangingConfigurations != true) voiceViewModel.onLeaving()
+            }
             ChatScreen(
+                voice = VoiceControls(
+                    state = voiceState,
+                    onStart = startVoice,
+                    onStop = voiceViewModel::stop,
+                    onCancel = voiceViewModel::cancel,
+                    onRetry = voiceViewModel::retry,
+                    onTranscriptUsed = voiceViewModel::transcriptUsed,
+                ),
                 state = state,
                 loadImage = { name -> runCatching { container.conversations.imageBytes(state.conversationId, name) }.getOrNull() },
                 onAttach = viewModel::attach,

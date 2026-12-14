@@ -177,18 +177,6 @@ class AgentSession(
 
     private fun error(reason: String): String = buildJsonObject { put("error", reason) }.toString()
 
-    private fun GeminiError.toSendError(): SendError = when (this) {
-        GeminiError.NoNetwork -> SendError.NO_NETWORK
-        GeminiError.BadKey -> SendError.BAD_KEY
-        GeminiError.NoAccess -> SendError.NO_ACCESS
-        GeminiError.ModelUnavailable -> SendError.MODEL_UNAVAILABLE
-        GeminiError.QuotaExceeded -> SendError.QUOTA
-        GeminiError.OutOfCredits -> SendError.NO_CREDIT
-        GeminiError.Blocked -> SendError.BLOCKED
-        GeminiError.Server -> SendError.SERVER
-        is GeminiError.Other -> SendError.OTHER
-    }
-
     companion object {
         const val MAX_TOOL_ROUNDS = 4
         const val SHOWN_TO_OWNER = """{"status":"shown_to_owner"}"""
